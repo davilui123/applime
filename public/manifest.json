@@ -1,20 +1,25 @@
 {
+  "id": "/",
   "short_name": "Applime",
-  "name": "Applime Store",
+  "name": "Applime — Super App Pessoal",
+  "description": "Central pessoal com IntelMe (estudos e concursos), Greena (finanças) e Treinuu (saúde e esporte).",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any maskable"
     },
     {
-      "src": "icon-512.png",
+      "src": "/icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ],
   "start_url": "/",
-  "background_color": "#F4F6F6",
+  "scope": "/",
+  "background_color": "#090D16",
   "theme_color": "#270A33",
   "display": "standalone",
   "orientation": "portrait"
