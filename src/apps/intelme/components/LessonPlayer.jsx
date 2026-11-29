@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Clock, Zap, CheckCircle2, XCircle, SkipForward, Trophy, ArrowRight, Flame } from 'lucide-react';
 import { THEME, formatTimer } from '../lib/theme';
+import { playCorrect, playWrong, playCombo, playFanfare } from '../lib/sound';
 import Flashcard3D from './activities/Flashcard3D';
 import QuadrixJudge from './activities/QuadrixJudge';
 import MatchPairs from './activities/MatchPairs';
 import ClozeExercise from './activities/ClozeExercise';
 import McExercise from './activities/McExercise';
+import OrderSteps from './activities/OrderSteps';
 
 export default function LessonPlayer({
   title,
@@ -50,6 +52,13 @@ export default function LessonPlayer({
       setBestCombo((b) => Math.max(b, nextCombo));
       const comboBonus = nextCombo >= 3 ? 10 : nextCombo === 2 ? 5 : 0;
 
+      if (acertou) {
+        if (nextCombo >= 3) playCombo();
+        else playCorrect();
+      } else if (!res.skipped) {
+        playWrong();
+      }
+
       setStats((prev) => ({
         questoes: prev.questoes + 1,
         certas: prev.certas + (acertou ? 1 : 0),
@@ -63,6 +72,7 @@ export default function LessonPlayer({
     if (index + 1 >= items.length) {
       if (!finishedRef.current) {
         finishedRef.current = true;
+        playFanfare();
         const totalXp = baseXp + stats.bonusXp;
         const precisao = stats.questoes > 0 ? Math.round((stats.certas / stats.questoes) * 100) : 100;
         onFinish({
@@ -236,6 +246,9 @@ export default function LessonPlayer({
         )}
         {current.tipo === 'mc' && (
           <McExercise key={current.id} data={current.conteudo} onResult={handleActivityResult} />
+        )}
+        {current.tipo === 'order' && (
+          <OrderSteps key={current.id} data={current.conteudo} accent={accent} onResult={handleActivityResult} />
         )}
       </div>
 

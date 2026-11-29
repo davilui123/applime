@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Clock, Check, X, SkipForward, ShieldCheck, ArrowRight, RotateCcw } from 'lucide-react';
 import { THEME, formatTimer } from '../lib/theme';
+import { playFanfare } from '../lib/sound';
 
 export default function SimuladoRunner({ concurso, quadrixItems = [], disciplinas = [], onComplete, onCancel, onErrorSRS }) {
   const [index, setIndex] = useState(0);
@@ -44,6 +45,7 @@ export default function SimuladoRunner({ concurso, quadrixItems = [], disciplina
     });
 
     const pontuacaoLiquida = acertos - erros;
+    playFanfare();
     setFinished(true);
     onComplete({
       concursoId: concurso.id,
@@ -61,11 +63,14 @@ export default function SimuladoRunner({ concurso, quadrixItems = [], disciplina
     let acertos = 0;
     let erros = 0;
     let brancos = 0;
+    const porBloco = { basicos: 0, complementares: 0, especificos: 0 };
     quadrixItems.forEach((item) => {
       const resp = answers[item.id];
+      const disc = disciplinas.find((d) => d.id === item.disciplina_id);
+      const bloco = disc?.bloco || 'especificos';
       if (resp === undefined || resp === 'skip') brancos += 1;
-      else if (resp === Boolean(item.conteudo.answer)) acertos += 1;
-      else erros += 1;
+      else if (resp === Boolean(item.conteudo.answer)) { acertos += 1; porBloco[bloco] += 1; }
+      else { erros += 1; porBloco[bloco] -= 1; }
     });
     const liquida = acertos - erros;
     const aproveitamento = quadrixItems.length ? Math.round((Math.max(0, liquida) / quadrixItems.length) * 100) : 0;
@@ -100,7 +105,7 @@ export default function SimuladoRunner({ concurso, quadrixItems = [], disciplina
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14 }}>
             {[
               { label: 'Certas', val: acertos, color: THEME.emerald },
               { label: 'Erradas', val: erros, color: THEME.rose },
@@ -111,6 +116,25 @@ export default function SimuladoRunner({ concurso, quadrixItems = [], disciplina
                 <div style={{ fontSize: '0.68rem', color: THEME.muted }}>{s.label}</div>
               </div>
             ))}
+          </div>
+
+          {/* Desempenho líquido por bloco do edital */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 16 }}>
+            {[
+              { key: 'basicos', label: 'Básicos' },
+              { key: 'complementares', label: 'Complem.' },
+              { key: 'especificos', label: 'Específicos' },
+            ].map((b) => {
+              const v = porBloco[b.key] || 0;
+              return (
+                <div key={b.key} style={{ background: 'rgba(255,255,255,0.02)', border: `1px solid ${THEME.border}`, borderRadius: 12, padding: '8px 6px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '0.64rem', color: THEME.muted, textTransform: 'uppercase' }}>{b.label}</div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 900, color: v > 0 ? THEME.emerald : v < 0 ? THEME.rose : THEME.textSecondary }}>
+                    {v > 0 ? `+${v}` : v}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {erros > 0 && (

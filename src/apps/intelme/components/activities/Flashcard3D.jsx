@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RotateCw, CheckCircle2, BookmarkPlus, Sparkles } from 'lucide-react';
 import { THEME } from '../../lib/theme';
+import { playFlip, playCorrect } from '../../lib/sound';
 
 export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
   const [flipped, setFlipped] = useState(false);
@@ -9,6 +10,7 @@ export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
   function handleChoice(choice) {
     if (decided) return;
     setDecided(choice);
+    playCorrect();
     onResult({
       ok: choice === 'mastered',
       isQuestion: false,
@@ -34,7 +36,7 @@ export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
       {/* Card 3D Flip */}
       <div
         className="intelme-card-3d"
-        onClick={() => setFlipped((v) => !v)}
+        onClick={() => { playFlip(); setFlipped((v) => !v); }}
         style={{ cursor: 'pointer', minHeight: 270 }}
       >
         <div className={`intelme-card-inner ${flipped ? 'flipped' : ''}`} style={{ minHeight: 270 }}>

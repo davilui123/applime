@@ -1,15 +1,17 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ArrowLeft, Flame, Zap, Trophy, Layers, RotateCcw, ClipboardCheck,
   Check, Lock, Play, Calendar, Shield, Sparkles, BookOpen, Calculator, Cpu,
-  Clock, CheckCircle2, Award,
+  Clock, CheckCircle2, Award, Volume2, VolumeX, Timer,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useIntelMeData } from './hooks/useIntelMeData';
 import { THEME, INTELME_CSS, getLeagueInfo, daysUntil } from './lib/theme';
+import { isSoundEnabled, setSoundEnabled, playFanfare } from './lib/sound';
 import LessonPlayer from './components/LessonPlayer';
 import LeagueTab from './components/LeagueTab';
 import SimuladoRunner from './components/SimuladoRunner';
+import SpeedSprint from './components/SpeedSprint';
 
 const DISC_ICONS = {
   shield: Shield,
@@ -31,14 +33,19 @@ export default function IntelMe({ onBack, user: propUser }) {
 
   const {
     loading, erro, concursos, disciplinas, modulos, atividades,
-    perfil, progressoModulos, atividadeHoje, streak, srsVencidos, simulados,
+    perfil, progressoModulos, atividadeHoje, streak, srsCards, srsVencidos, simulados,
     recarregar, registrarAtividade, registrarSRS, concluirModulo, salvarSimulado, atualizarMetas,
   } = useIntelMeData(user);
 
   const [tab, setTab] = useState('trilhas'); // trilhas | revisao | simulado | liga
   const [selectedDiscId, setSelectedDiscId] = useState(null);
-  const [activeLesson, setActiveLesson] = useState(null); // { title, accent, items, baseXp, moduloId?, concursoId }
-  const [runningSimulado, setRunningSimulado] = useState(false);
+  const [activeLesson, setActiveLesson] = useState(null);
+  const [runningSimulado, setRunningSimulado] = useState(null); // array of selected items | null
+  const [runningSprint, setRunningSprint] = useState(null); // array of items | null
+  const [simuladoSize, setSimuladoSize] = useState(15);
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const [goalToast, setGoalToast] = useState(false);
+  const prevGoalMetRef = useRef(false);
 
   const concursoAtivo = useMemo(() => {
     if (!concursos.length) return null;
@@ -107,6 +114,52 @@ export default function IntelMe({ onBack, user: propUser }) {
   const pctM = Math.min(100, Math.round((((atividadeHoje?.segundos_estudo || 0) / (metaM * 60)) * 100)));
   const ofensivaHojeOk = Boolean(atividadeHoje?.meta_batida);
 
+  useEffect(() => {
+    if (!loading && ofensivaHojeOk && !prevGoalMetRef.current) {
+      prevGoalMetRef.current = true;
+      setGoalToast(true);
+      playFanfare();
+      const t = setTimeout(() => setGoalToast(false), 4500);
+      return () => clearTimeout(t);
+    }
+    if (!loading && ofensivaHojeOk) {
+      prevGoalMetRef.current = true;
+    }
+  }, [loading, ofensivaHojeOk]);
+
+  function handleToggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+  }
+
+  // Sorteia itens Quadrix priorizando os não vistos ou errados recentemente (anti-repetição)
+  function pickSmartQuadrix(limit) {
+    const srsMap = new Map(srsCards.map((c) => [c.atividade_id, c]));
+    const prioritized = [...quadrixPool].sort((a, b) => {
+      const ca = srsMap.get(a.id);
+      const cb = srsMap.get(b.id);
+      const scoreA = ca ? ca.nivel_dominio - ca.erros * 0.5 : -1;
+      const scoreB = cb ? cb.nivel_dominio - cb.erros * 0.5 : -1;
+      if (scoreA !== scoreB) return scoreA - scoreB;
+      return Math.random() - 0.5;
+    });
+    return prioritized.slice(0, limit).sort(() => Math.random() - 0.5);
+  }
+
+  function startSpeedSprint() {
+    const items = pickSmartQuadrix(Math.min(25, quadrixPool.length));
+    if (!items.length) return;
+    setRunningSprint(items);
+  }
+
+  function startSimulado() {
+    const limit = simuladoSize === 'all' ? quadrixPool.length : Math.min(simuladoSize, quadrixPool.length);
+    const items = pickSmartQuadrix(limit);
+    if (!items.length) return;
+    setRunningSimulado(items);
+  }
+
   function startModule(mod) {
     const items = atividades.filter((a) => a.modulo_id === mod.id);
     if (!items.length) return;
@@ -164,17 +217,34 @@ export default function IntelMe({ onBack, user: propUser }) {
     );
   }
 
+  if (runningSprint && concursoAtivo) {
+    return (
+      <div style={{ minHeight: '100vh', background: THEME.bgGradient, backgroundColor: THEME.bg, color: THEME.text }}>
+        <style>{INTELME_CSS}</style>
+        <SpeedSprint
+          items={runningSprint}
+          concursoId={concursoAtivo.id}
+          onAnswerSRS={registrarSRS}
+          onFinish={async ({ xp, questoes, certas, segundos }) => {
+            await registrarAtividade({ xp, questoes, certas, segundos });
+          }}
+          onClose={() => setRunningSprint(null)}
+        />
+      </div>
+    );
+  }
+
   if (runningSimulado && concursoAtivo) {
     return (
       <div style={{ minHeight: '100vh', background: THEME.bgGradient, backgroundColor: THEME.bg, color: THEME.text }}>
         <style>{INTELME_CSS}</style>
         <SimuladoRunner
           concurso={concursoAtivo}
-          quadrixItems={quadrixPool}
+          quadrixItems={runningSimulado}
           disciplinas={disciplinasDoConcurso}
           onErrorSRS={registrarSRS}
           onComplete={salvarSimulado}
-          onCancel={() => setRunningSimulado(false)}
+          onCancel={() => setRunningSimulado(null)}
         />
       </div>
     );
@@ -222,6 +292,19 @@ export default function IntelMe({ onBack, user: propUser }) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-label={soundOn ? 'Silenciar sons' : 'Ativar sons'}
+              style={{
+                width: 34, height: 34, borderRadius: 11,
+                background: THEME.surface, border: `1px solid ${THEME.border}`,
+                color: soundOn ? THEME.textSecondary : THEME.hint,
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}
+            >
+              {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            </button>
             <div style={{
               display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 99,
               background: ofensivaHojeOk ? THEME.amberDim : 'rgba(255,255,255,0.04)',
@@ -240,6 +323,21 @@ export default function IntelMe({ onBack, user: propUser }) {
             </div>
           </div>
         </header>
+
+        {goalToast && (
+          <div style={{
+            marginBottom: 14, padding: '12px 14px', borderRadius: 16,
+            background: `linear-gradient(135deg, rgba(16,185,129,0.22), rgba(251,191,36,0.16))`,
+            border: '1px solid rgba(52,211,153,0.45)',
+            display: 'flex', alignItems: 'center', gap: 10,
+            animation: 'intelmePop 0.35s ease',
+          }}>
+            <CheckCircle2 size={20} color={THEME.emerald} style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: '0.8rem', color: THEME.text, fontWeight: 700 }}>
+              Ofensiva diária batida! ({metaQ} questões + {metaM} min ativos)
+            </div>
+          </div>
+        )}
 
         {/* LOADING / ERRO */}
         {loading && (
@@ -497,46 +595,84 @@ export default function IntelMe({ onBack, user: propUser }) {
               </div>
             )}
 
-            {/* ABA 2: REVISÃO ESPAÇADA (SRS ESTILO MEMRISE) */}
+            {/* ABA 2: REVISÃO ESPAÇADA (SRS) + SPEED SPRINT 45s (MEMRISE) */}
             {tab === 'revisao' && (
-              <div style={{
-                background: THEME.surface, backdropFilter: 'blur(14px)',
-                border: `1px solid ${THEME.borderStrong}`, borderRadius: 22, padding: '22px 18px',
-                animation: 'intelmeFadeUp 0.25s ease',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                  <div style={{
-                    width: 44, height: 44, borderRadius: 14, background: THEME.emeraldDim,
-                    border: '1px solid rgba(52,211,153,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <RotateCcw size={21} color={THEME.emerald} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: THEME.emerald, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                      Repetição Espaçada (SRS)
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14, animation: 'intelmeFadeUp 0.25s ease' }}>
+                <div style={{
+                  background: `linear-gradient(145deg, rgba(251, 191, 36, 0.16) 0%, rgba(17, 24, 39, 0.9) 75%)`,
+                  border: '1px solid rgba(251, 191, 36, 0.35)', borderRadius: 22, padding: '20px 18px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                    <div style={{
+                      width: 44, height: 44, borderRadius: 14, background: THEME.amberDim,
+                      border: '1px solid rgba(251,191,36,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <Timer size={22} color={THEME.amber} />
                     </div>
-                    <h2 style={{ fontSize: '1.15rem', fontWeight: 900, color: THEME.text }}>
-                      {srsVencidos.length > 0 ? `${srsVencidos.length} cards prontos para revisão` : 'Fila de revisão em dia'}
-                    </h2>
+                    <div>
+                      <div style={{ fontSize: '0.68rem', fontWeight: 800, color: THEME.amber, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                        Estilo Memrise · 45 segundos
+                      </div>
+                      <h2 style={{ fontSize: '1.15rem', fontWeight: 900, color: THEME.text }}>
+                        Speed Sprint Quadrix
+                      </h2>
+                    </div>
                   </div>
+                  <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.5, marginBottom: 14 }}>
+                    Responda o máximo de itens Certo/Errado em 45s. Combos de 3 acertos dão <strong>+3s no relógio</strong> e multiplicam seu XP (até <strong>x3</strong>).
+                  </p>
+                  <button
+                    type="button"
+                    disabled={quadrixPool.length === 0}
+                    onClick={startSpeedSprint}
+                    style={{
+                      width: '100%', padding: '14px', borderRadius: 15, border: 'none',
+                      background: `linear-gradient(135deg, ${THEME.amber}, #F97316)`,
+                      color: '#090D16', fontSize: '0.92rem', fontWeight: 900, cursor: 'pointer',
+                      boxShadow: '0 8px 24px rgba(251,191,36,0.28)',
+                    }}
+                  >
+                    Começar Speed Sprint (45s)
+                  </button>
                 </div>
 
-                <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.55, marginBottom: 18 }}>
-                  Tudo o que você erra, pula ou marca como <strong>"Revisar depois"</strong> nos flashcards volta automaticamente nos intervalos de <strong>1d → 3d → 7d → 15d → 30d</strong> para fixar na memória de longo prazo.
-                </p>
+                <div style={{
+                  background: THEME.surface, backdropFilter: 'blur(14px)',
+                  border: `1px solid ${THEME.borderStrong}`, borderRadius: 22, padding: '20px 18px',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                    <div style={{
+                      width: 44, height: 44, borderRadius: 14, background: THEME.emeraldDim,
+                      border: '1px solid rgba(52,211,153,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <RotateCcw size={21} color={THEME.emerald} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.68rem', fontWeight: 700, color: THEME.emerald, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                        Repetição Espaçada (SRS)
+                      </div>
+                      <h2 style={{ fontSize: '1.12rem', fontWeight: 900, color: THEME.text }}>
+                        {srsVencidos.length > 0 ? `${srsVencidos.length} cards prontos para revisão` : 'Fila de revisão em dia'}
+                      </h2>
+                    </div>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={startReviewSprint}
-                  style={{
-                    width: '100%', padding: '15px', borderRadius: 16, border: 'none',
-                    background: `linear-gradient(135deg, ${THEME.emeraldSolid}, #059669)`,
-                    color: '#fff', fontSize: '0.92rem', fontWeight: 800, cursor: 'pointer',
-                    boxShadow: '0 8px 24px rgba(16,185,129,0.32)',
-                  }}
-                >
-                  {srsVencidos.length > 0 ? 'Iniciar Sprint de Revisão' : 'Fazer Revisão Relâmpago (6 cards)'}
-                </button>
+                  <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.55, marginBottom: 16 }}>
+                    Erros, pulos e tarjetas marcadas para revisão voltam automaticamente nos intervalos de <strong>1d → 3d → 7d → 15d → 30d</strong>.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={startReviewSprint}
+                    style={{
+                      width: '100%', padding: '14px', borderRadius: 15, border: 'none',
+                      background: `linear-gradient(135deg, ${THEME.emeraldSolid}, #059669)`,
+                      color: '#fff', fontSize: '0.9rem', fontWeight: 800, cursor: 'pointer',
+                    }}
+                  >
+                    {srsVencidos.length > 0 ? 'Iniciar Revisão SRS' : 'Revisão Relâmpago (6 cards)'}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -554,13 +690,40 @@ export default function IntelMe({ onBack, user: propUser }) {
                     Simulado {concursoAtivo.nome}
                   </h2>
                   <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.5, marginBottom: 14 }}>
-                    Regra real do edital: <strong>+1 ponto</strong> por acerto, <strong>-1 ponto</strong> por erro e <strong>0</strong> em branco. Mínimos na prova oficial: 10 Básicos · 8 Complementares · 12 Específicos · 34 Total.
+                    Sorteio inteligente anti-repetição priorizando itens inéditos ou errados. Regra real: <strong>+1</strong> acerto, <strong>-1</strong> erro e <strong>0</strong> em branco.
                   </p>
+
+                  {/* Seletor de tamanho do simulado */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14 }}>
+                    {[
+                      { val: 10, label: '10 itens' },
+                      { val: 15, label: '15 itens' },
+                      { val: 'all', label: `Todos (${quadrixPool.length})` },
+                    ].map((opt) => {
+                      const active = simuladoSize === opt.val;
+                      return (
+                        <button
+                          key={String(opt.val)}
+                          type="button"
+                          onClick={() => setSimuladoSize(opt.val)}
+                          style={{
+                            padding: '9px 6px', borderRadius: 12, cursor: 'pointer',
+                            border: `1.5px solid ${active ? THEME.sky : THEME.border}`,
+                            background: active ? THEME.skyDim : 'rgba(255,255,255,0.03)',
+                            color: active ? THEME.sky : THEME.muted,
+                            fontSize: '0.76rem', fontWeight: 800,
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
 
                   <button
                     type="button"
                     disabled={quadrixPool.length === 0}
-                    onClick={() => setRunningSimulado(true)}
+                    onClick={startSimulado}
                     style={{
                       width: '100%', padding: '15px', borderRadius: 16, border: 'none',
                       background: `linear-gradient(135deg, ${THEME.sky}, ${THEME.indigoSolid})`,
@@ -568,7 +731,7 @@ export default function IntelMe({ onBack, user: propUser }) {
                       boxShadow: '0 8px 24px rgba(56,189,248,0.28)',
                     }}
                   >
-                    Iniciar Mini-Simulado ({quadrixPool.length} itens Certo/Errado)
+                    Iniciar Simulado Quadrix
                   </button>
                 </div>
 
