@@ -8,6 +8,8 @@ import MatchPairs from './activities/MatchPairs';
 import ClozeExercise from './activities/ClozeExercise';
 import McExercise from './activities/McExercise';
 import OrderSteps from './activities/OrderSteps';
+import SpotError from './activities/SpotError';
+import BucketSort from './activities/BucketSort';
 
 export default function LessonPlayer({
   title,
@@ -249,6 +251,12 @@ export default function LessonPlayer({
         )}
         {current.tipo === 'order' && (
           <OrderSteps key={current.id} data={current.conteudo} accent={accent} onResult={handleActivityResult} />
+        )}
+        {current.tipo === 'spot_error' && (
+          <SpotError key={current.id} data={current.conteudo} onResult={handleActivityResult} />
+        )}
+        {current.tipo === 'buckets' && (
+          <BucketSort key={current.id} data={current.conteudo} onResult={handleActivityResult} />
         )}
       </div>
 

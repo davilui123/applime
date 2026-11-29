@@ -148,7 +148,7 @@ export default function IntelMe({ onBack, user: propUser }) {
   }
 
   function startSpeedSprint() {
-    const items = pickSmartQuadrix(Math.min(25, quadrixPool.length));
+    const items = pickSmartQuadrix(Math.min(40, quadrixPool.length));
     if (!items.length) return;
     setRunningSprint(items);
   }
@@ -611,15 +611,15 @@ export default function IntelMe({ onBack, user: propUser }) {
                     </div>
                     <div>
                       <div style={{ fontSize: '0.68rem', fontWeight: 800, color: THEME.amber, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                        Estilo Memrise · 45 segundos
+                        Swipe Cards · 45 segundos
                       </div>
                       <h2 style={{ fontSize: '1.15rem', fontWeight: 900, color: THEME.text }}>
-                        Speed Sprint Quadrix
+                        Swipe Sprint Quadrix
                       </h2>
                     </div>
                   </div>
                   <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.5, marginBottom: 14 }}>
-                    Responda o máximo de itens Certo/Errado em 45s. Combos de 3 acertos dão <strong>+3s no relógio</strong> e multiplicam seu XP (até <strong>x3</strong>).
+                    Arraste para <strong>direita (Certo)</strong>, <strong>esquerda (Errado)</strong> ou <strong>cima (Pular)</strong>. Combos de 3 acertos dão <strong>+3s no relógio</strong> e multiplicador até <strong>x3 XP</strong>.
                   </p>
                   <button
                     type="button"
@@ -632,7 +632,7 @@ export default function IntelMe({ onBack, user: propUser }) {
                       boxShadow: '0 8px 24px rgba(251,191,36,0.28)',
                     }}
                   >
-                    Começar Speed Sprint (45s)
+                    Começar Swipe Sprint (45s)
                   </button>
                 </div>
 
@@ -696,8 +696,8 @@ export default function IntelMe({ onBack, user: propUser }) {
                   {/* Seletor de tamanho do simulado */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14 }}>
                     {[
-                      { val: 10, label: '10 itens' },
                       { val: 15, label: '15 itens' },
+                      { val: 30, label: '30 itens' },
                       { val: 'all', label: `Todos (${quadrixPool.length})` },
                     ].map((opt) => {
                       const active = simuladoSize === opt.val;
