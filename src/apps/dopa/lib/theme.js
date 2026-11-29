@@ -1,35 +1,40 @@
-// Paleta e sons do Dopa — Dopamina Visual + Roleta Numérica
+// Paleta e sons do Dopa — Estética Verde, Branco e Cinza Suave
 
 export const DOPA = {
-  bg: '#090B14',
-  bgGradient: 'radial-gradient(120% 75% at 50% -12%, rgba(236, 72, 153, 0.22) 0%, rgba(139, 92, 246, 0.14) 38%, #090B14 78%)',
-  surface: 'rgba(17, 22, 38, 0.78)',
-  surfaceSolid: '#111626',
-  border: 'rgba(255, 255, 255, 0.09)',
-  borderStrong: 'rgba(255, 255, 255, 0.16)',
+  bg: '#F3F6F4',
+  surface: '#FFFFFF',
+  surfaceSoft: '#F8FAF9',
+  border: '#E4EBE7',
+  borderStrong: '#CFDCD5',
 
-  pink: '#EC4899',
-  magenta: '#F43F5E',
+  headerBg: 'linear-gradient(155deg, #2E9B5F 0%, #238650 60%, #1C7444 100%)',
+  green: '#2E9B5F',
+  greenDark: '#1E7A48',
+  greenLime: '#65C43E',
+  greenSoft: '#EAF7EF',
+  greenBorder: '#B7E4C7',
+
+  sky: '#3B82F6',
   violet: '#8B5CF6',
-  emerald: '#10B981',
   amber: '#F59E0B',
   orange: '#F97316',
-  sky: '#38BDF8',
+  rose: '#EC4899',
 
-  text: '#F8FAFC',
-  textSecondary: '#CBD5E1',
-  muted: '#94A3B8',
-  hint: '#64748B',
+  text: '#132A22',
+  textSecondary: '#3F554D',
+  muted: '#6B7F77',
+  hint: '#94A69F',
 };
 
 export const EFFORT_META = {
-  2:  { label: '2 min',  color: '#10B981', dark: '#059669', bg: 'rgba(16, 185, 129, 0.16)',  border: 'rgba(16, 185, 129, 0.4)' },
-  5:  { label: '5 min',  color: '#F59E0B', dark: '#D97706', bg: 'rgba(245, 158, 11, 0.16)',  border: 'rgba(245, 158, 11, 0.4)' },
-  10: { label: '10 min', color: '#F97316', dark: '#EA580C', bg: 'rgba(249, 115, 22, 0.16)',  border: 'rgba(249, 115, 22, 0.4)' },
+  2:  { label: '2 min',  color: '#16A34A', dark: '#15803D', bg: '#ECFDF3', border: '#BBF7D0' },
+  5:  { label: '5 min',  color: '#D97706', dark: '#B45309', bg: '#FFFBEB', border: '#FDE68A' },
+  10: { label: '10 min', color: '#EA580C', dark: '#C2410C', bg: '#FFF7ED', border: '#FED7AA' },
 };
 
+// Cores limpas e alegres para as fatias da roleta sobre fundo branco
 export const WHEEL_SLICE_PALETTE = [
-  '#EC4899', '#8B5CF6', '#38BDF8', '#10B981', '#F59E0B', '#F97316', '#6366F1', '#14B8A6',
+  '#2E9B5F', '#65C43E', '#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899', '#14B8A6', '#F97316',
 ];
 
 export const STARTER_PACKS = [
@@ -37,7 +42,8 @@ export const STARTER_PACKS = [
     id: 'pessoal',
     title: 'Casa & Vida Pessoal',
     categoria: 'pessoal',
-    accent: '#EC4899',
+    accent: '#2E9B5F',
+    bg: '#EAF7EF',
     items: [
       { titulo: 'Arrumar a cama ou mesa agora', minutos: 2 },
       { titulo: 'Beber um copão de água e alongar', minutos: 2 },
@@ -51,7 +57,8 @@ export const STARTER_PACKS = [
     id: 'trabalho',
     title: 'Trabalho & Foco',
     categoria: 'trabalho',
-    accent: '#38BDF8',
+    accent: '#3B82F6',
+    bg: '#EFF6FF',
     items: [
       { titulo: 'Responder aquela mensagem que estou adiando', minutos: 2 },
       { titulo: 'Fechar abas inúteis e limpar a área de trabalho', minutos: 5 },
@@ -116,18 +123,18 @@ export function playReturnTick() {
 
 export const DOPA_CSS = `
   @keyframes dopaFadeUp {
-    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    from { opacity: 0; transform: translateY(10px) scale(0.99); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
   @keyframes dopaPop {
-    0% { transform: scale(0.88); }
-    60% { transform: scale(1.04); }
+    0% { transform: scale(0.9); }
+    60% { transform: scale(1.03); }
     100% { transform: scale(1); }
   }
   @keyframes dopaFlyOut {
     0% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
-    50% { opacity: 0.9; transform: translateY(-70px) scale(0.86) rotate(-6deg); }
-    100% { opacity: 0; transform: translateY(-190px) translateX(70px) scale(0.32) rotate(14deg); }
+    50% { opacity: 0.9; transform: translateY(-68px) scale(0.86) rotate(-5deg); }
+    100% { opacity: 0; transform: translateY(-185px) translateX(65px) scale(0.32) rotate(12deg); }
   }
   @keyframes dopaConfetti {
     0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
@@ -136,5 +143,10 @@ export const DOPA_CSS = `
   @keyframes dopaPointerBounce {
     0%, 100% { transform: translateX(-50%) rotate(0deg); }
     50% { transform: translateX(-50%) rotate(-12deg); }
+  }
+  @keyframes dopaPilePulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 rgba(46, 155, 95, 0); }
+    45% { transform: scale(1.06); box-shadow: 0 0 20px rgba(46, 155, 95, 0.35); }
+    100% { transform: scale(1); box-shadow: 0 0 0 rgba(46, 155, 95, 0); }
   }
 `;

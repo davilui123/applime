@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
-  ArrowLeft, Zap, Dumbbell, GraduationCap, BookOpen, CheckCircle2,
+  ArrowLeft, Dumbbell, GraduationCap, BookOpen, CheckCircle2,
   Plus, Trash2, Briefcase, Home, Sparkles, ListChecks, Dices,
   Eye, EyeOff, RefreshCw, ChevronDown, ChevronUp,
 } from 'lucide-react';
@@ -17,6 +17,53 @@ function formatHour(iso) {
   } catch {
     return '';
   }
+}
+
+function ScoreRing({ score }) {
+  const size = 128;
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, score));
+  const dashOffset = c * (1 - pct / 100);
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, margin: '0 auto' }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <defs>
+          <linearGradient id="dopaRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#65C43E" />
+            <stop offset="38%" stopColor="#2E9B5F" />
+            <stop offset="72%" stopColor="#3B82F6" />
+            <stop offset="100%" stopColor="#8B5CF6" />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E8EFEA" strokeWidth="8.5" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="url(#dopaRingGrad)"
+          strokeWidth="8.5"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={dashOffset}
+          style={{ transition: 'stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1)' }}
+        />
+      </svg>
+      <div style={{
+        position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        <span style={{ fontSize: '1.95rem', fontWeight: 900, color: DOPA.text, lineHeight: 1 }}>
+          {pct}
+        </span>
+        <span style={{ fontSize: '0.68rem', color: DOPA.muted, fontWeight: 700, marginTop: 2 }}>
+          de 100
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
@@ -40,13 +87,13 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
   const [filtroCat, setFiltroCat] = useState('todas');
   const [drawnTask, setDrawnTask] = useState(null);
 
-  // Form rápido
   const [titulo, setTitulo] = useState('');
   const [categoria, setCategoria] = useState('pessoal');
   const [minutos, setMinutos] = useState(5);
   const [salvando, setSalvando] = useState(false);
   const [carregandoPack, setCarregandoPack] = useState(null);
   const [showPacks, setShowPacks] = useState(false);
+  const [showPilares, setShowPilares] = useState(true);
   const [toast, setToast] = useState(null);
   const [pilePulse, setPilePulse] = useState(false);
   const [modoMisterio, setModoMisterio] = useState(false);
@@ -75,7 +122,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
     if (created) {
       playWheelTick(160);
       setTitulo('');
-      showToast(`Número misterioso #${String(created.numero).padStart(2, '0')} entrou na roleta!`);
+      showToast(`Número #${String(created.numero).padStart(2, '0')} adicionado à roleta!`);
     }
   }
 
@@ -100,54 +147,45 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
     setTimeout(() => setPilePulse(false), 900);
   }
 
+  const microPct = Math.min(100, concluidasHoje.length * 40);
   const pillarsList = [
     {
       key: 'treinuu',
       name: 'Treinuu',
-      verb: 'Treinou',
-      done: pilares.treinuu.done,
+      score: pilares.treinuu.done ? 100 : 0,
       status: pilares.treinuu.status,
-      color: '#14B8A6',
-      bg: 'rgba(20, 184, 166, 0.14)',
-      border: 'rgba(20, 184, 166, 0.35)',
+      color: '#2E9B5F',
+      pillBg: '#D8F3E3',
       Icon: Dumbbell,
       appTarget: 'treinuu',
     },
     {
       key: 'intelme',
       name: 'IntelMe',
-      verb: 'Aprendeu',
-      done: pilares.intelme.done,
+      score: pilares.intelme.metaBatida ? 100 : pilares.intelme.done ? 65 : 0,
       status: pilares.intelme.status,
-      color: '#38BDF8',
-      bg: 'rgba(56, 189, 248, 0.14)',
-      border: 'rgba(56, 189, 248, 0.35)',
+      color: '#3B82F6',
+      pillBg: '#DBEAFE',
       Icon: GraduationCap,
       appTarget: 'intelme',
     },
     {
       key: 'ibread',
       name: 'IBRead',
-      verb: 'Leu',
-      done: pilares.ibread.done,
+      score: pilares.ibread.done ? 100 : 0,
       status: pilares.ibread.status,
-      color: '#A78BFA',
-      bg: 'rgba(167, 139, 250, 0.14)',
-      border: 'rgba(167, 139, 250, 0.35)',
+      color: '#8B5CF6',
+      pillBg: '#EDE9FE',
       Icon: BookOpen,
       appTarget: null,
     },
     {
       key: 'micro',
       name: 'Roleta',
-      verb: 'Micro-vitórias',
-      done: concluidasHoje.length > 0,
-      status: concluidasHoje.length > 0
-        ? `${concluidasHoje.length} feita${concluidasHoje.length > 1 ? 's' : ''} hoje`
-        : `${pendentes.length} na roleta`,
-      color: '#EC4899',
-      bg: 'rgba(236, 72, 153, 0.14)',
-      border: 'rgba(236, 72, 153, 0.35)',
+      score: microPct,
+      status: `${concluidasHoje.length} feitas`,
+      color: '#F59E0B',
+      pillBg: '#FEF3C7',
       Icon: Sparkles,
       appTarget: null,
     },
@@ -158,32 +196,24 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
   return (
     <div style={{
       minHeight: '100vh',
-      background: DOPA.bgGradient,
       backgroundColor: DOPA.bg,
       color: DOPA.text,
       paddingBottom: 48,
     }}>
-      <style>{DOPA_CSS + `
-        @keyframes dopaPilePulse {
-          0% { transform: scale(1); box-shadow: 0 0 0 rgba(16, 185, 129, 0); }
-          45% { transform: scale(1.14); box-shadow: 0 0 22px rgba(16, 185, 129, 0.65); }
-          100% { transform: scale(1); box-shadow: 0 0 0 rgba(16, 185, 129, 0); }
-        }
-      `}</style>
+      <style>{DOPA_CSS}</style>
 
-      {/* TOPBAR STICKY GLASS */}
+      {/* HEADER VERDE CURVADO (INSPIRADO NA REFERÊNCIA + LOGO DO DOPA) */}
       <header style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 40,
-        backdropFilter: 'blur(18px)',
-        backgroundColor: 'rgba(9, 11, 20, 0.78)',
-        borderBottom: `1px solid ${DOPA.border}`,
+        background: DOPA.headerBg,
+        color: '#FFFFFF',
+        borderBottomLeftRadius: 28,
+        borderBottomRightRadius: 28,
+        paddingBottom: 42,
       }}>
         <div style={{
           maxWidth: 450,
           margin: '0 auto',
-          padding: '12px 16px',
+          padding: '14px 16px 8px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -198,9 +228,9 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                 width: 34,
                 height: 34,
                 borderRadius: 11,
-                border: `1px solid ${DOPA.borderStrong}`,
-                background: 'rgba(255,255,255,0.05)',
-                color: DOPA.text,
+                border: '1px solid rgba(255,255,255,0.28)',
+                background: 'rgba(255,255,255,0.14)',
+                color: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -210,25 +240,25 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
               <ArrowLeft size={16} />
             </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <div style={{
-                width: 30,
-                height: 30,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 14px rgba(236, 72, 153, 0.45)',
-              }}>
-                <Zap size={16} color="#fff" fill="#fff" />
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <img
+                src="/logo-dopa.png"
+                alt="Dopa"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  objectFit: 'cover',
+                  backgroundColor: '#FFFFFF',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.14)',
+                }}
+              />
               <div>
-                <h1 style={{ fontSize: '1.08rem', fontWeight: 900, letterSpacing: '-0.3px', lineHeight: 1.05 }}>
+                <h1 style={{ fontSize: '1.14rem', fontWeight: 900, letterSpacing: '-0.3px', lineHeight: 1.05, color: '#FFFFFF' }}>
                   Dopa
                 </h1>
-                <span style={{ fontSize: '0.62rem', color: DOPA.muted, fontWeight: 700, letterSpacing: '0.4px' }}>
-                  ROLETA DE DOPAMINA
+                <span style={{ fontSize: '0.64rem', color: 'rgba(255,255,255,0.86)', fontWeight: 600 }}>
+                  Micro-vitórias &amp; hábitos
                 </span>
               </div>
             </div>
@@ -239,178 +269,170 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
               type="button"
               onClick={() => setTab('tarefas')}
               style={{
-                padding: '5px 10px',
+                padding: '6px 11px',
                 borderRadius: 99,
-                border: `1px solid ${concluidasHoje.length > 0 ? 'rgba(16, 185, 129, 0.45)' : DOPA.border}`,
-                background: concluidasHoje.length > 0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.04)',
-                color: concluidasHoje.length > 0 ? '#34D399' : DOPA.muted,
+                border: 'none',
+                background: '#FFFFFF',
+                color: DOPA.greenDark,
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                animation: pilePulse ? 'dopaPilePulse 0.8s ease' : undefined,
+              }}
+            >
+              <CheckCircle2 size={13} color={DOPA.green} />
+              {concluidasHoje.length} hoje
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* CONTEÚDO PRINCIPAL SOBREPONDO O HEADER VERDE */}
+      <div style={{ maxWidth: 450, margin: '-30px auto 0', padding: '0 16px' }}>
+        {/* CARD FLUTUANTE DE DOPAMINA DO DIA + PILARES */}
+        <section style={{
+          backgroundColor: DOPA.surface,
+          borderRadius: 22,
+          padding: '15px 16px',
+          border: `1px solid ${DOPA.border}`,
+          boxShadow: '0 10px 28px rgba(19, 42, 34, 0.06)',
+          marginBottom: 14,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showPilares ? 10 : 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: '0.84rem', fontWeight: 800, color: DOPA.text }}>
+                Dopamina de hoje
+              </span>
+              <button
+                type="button"
+                onClick={recarregar}
+                aria-label="Sincronizar pilares"
+                style={{
+                  background: 'none', border: 'none', color: DOPA.hint,
+                  cursor: 'pointer', display: 'inline-flex', padding: 2,
+                }}
+              >
+                <RefreshCw size={12} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowPilares((s) => !s)}
+              style={{
+                background: DOPA.greenSoft,
+                color: DOPA.greenDark,
+                border: 'none',
+                borderRadius: 99,
+                padding: '4px 10px',
                 fontSize: '0.72rem',
                 fontWeight: 800,
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
-                animation: pilePulse ? 'dopaPilePulse 0.8s ease' : undefined,
               }}
             >
-              <CheckCircle2 size={13} />
-              {concluidasHoje.length} hoje
+              {dopaScore}/100
+              {showPilares ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
-
-            <span style={{
-              padding: '5px 10px',
-              borderRadius: 99,
-              background: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(139,92,246,0.22))',
-              border: '1px solid rgba(236, 72, 153, 0.4)',
-              color: '#F9A8D4',
-              fontSize: '0.72rem',
-              fontWeight: 900,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 3,
-            }}>
-              <Zap size={12} fill="#F472B6" color="#F472B6" />
-              {dopaScore}%
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <div style={{ maxWidth: 450, margin: '0 auto', padding: '16px 16px 0' }}>
-        {/* PAINEL DE DOPAMINA DE HOJE (SINCRONIZADO COM TREINUU + INTELME + IBREAD) */}
-        <section style={{
-          background: DOPA.surface,
-          backdropFilter: 'blur(16px)',
-          border: `1px solid ${DOPA.border}`,
-          borderRadius: 22,
-          padding: '14px 14px 13px',
-          marginBottom: 16,
-          boxShadow: '0 14px 36px rgba(0,0,0,0.32)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: DOPA.textSecondary, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-                Dopamina de Hoje
-              </span>
-              <button
-                type="button"
-                onClick={recarregar}
-                aria-label="Atualizar pilares"
-                style={{
-                  background: 'none', border: 'none', color: DOPA.hint, cursor: 'pointer',
-                  display: 'inline-flex', padding: 2,
-                }}
-              >
-                <RefreshCw size={12} />
-              </button>
-            </div>
-            <span style={{ fontSize: '0.74rem', fontWeight: 900, color: dopaScore >= 75 ? '#34D399' : '#F472B6' }}>
-              {dopaScore === 100
-                ? 'Dia épico · 100%'
-                : dopaScore >= 50
-                  ? `Em ritmo · ${dopaScore}%`
-                  : `${dopaScore}% carregado`}
-            </span>
           </div>
 
-          {/* Barra luminosa */}
-          <div style={{
-            height: 7,
-            borderRadius: 99,
-            background: 'rgba(255,255,255,0.07)',
-            overflow: 'hidden',
-            marginBottom: 12,
-          }}>
-            <div style={{
-              height: '100%',
-              width: `${Math.max(4, dopaScore)}%`,
-              borderRadius: 99,
-              background: 'linear-gradient(90deg, #EC4899 0%, #8B5CF6 52%, #10B981 100%)',
-              boxShadow: '0 0 14px rgba(236, 72, 153, 0.55)',
-              transition: 'width 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
-            }} />
-          </div>
+          {showPilares && (
+            <>
+              <div style={{ marginBottom: 14 }}>
+                <ScoreRing score={dopaScore} />
+              </div>
 
-          {/* 4 Pilares conectados ao banco real */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {pillarsList.map(({ key, name, verb, done, status, color, bg, border, Icon, appTarget }) => {
-              const clickable = Boolean(appTarget && onNavigateApp);
-              return (
-                <div
-                  key={key}
-                  onClick={clickable ? () => onNavigateApp(appTarget) : undefined}
-                  style={{
-                    padding: '9px 10px',
-                    borderRadius: 14,
-                    background: done ? bg : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${done ? border : DOPA.border}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 9,
-                    cursor: clickable ? 'pointer' : 'default',
-                    transition: 'border-color 0.2s ease, background 0.2s ease',
-                  }}
-                >
-                  <div style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 10,
-                    background: done ? color : 'rgba(255,255,255,0.06)',
-                    color: done ? '#090B14' : color,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}>
-                    <Icon size={15} strokeWidth={2.4} />
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: DOPA.text }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: DOPA.textSecondary, textAlign: 'center', marginBottom: 10 }}>
+                Pontuação por pilar
+              </div>
+
+              {/* 4 Colunas estilo "Pontuação por pilar" da referência */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+                {pillarsList.map(({ key, name, score, status, color, pillBg, Icon, appTarget }) => {
+                  const clickable = Boolean(appTarget && onNavigateApp);
+                  return (
+                    <div
+                      key={key}
+                      onClick={clickable ? () => onNavigateApp(appTarget) : undefined}
+                      title={status}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        cursor: clickable ? 'pointer' : 'default',
+                      }}
+                    >
+                      <div style={{
+                        width: '100%',
+                        borderRadius: 16,
+                        backgroundColor: score > 0 ? pillBg : '#F1F5F3',
+                        padding: '8px 4px 10px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 6,
+                        border: score > 0 ? `1px solid ${color}33` : `1px solid ${DOPA.border}`,
+                        transition: 'all 0.25s ease',
+                      }}>
+                        <div style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: '50%',
+                          backgroundColor: score > 0 ? color : '#CBD8D1',
+                          color: '#FFFFFF',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}>
+                          <Icon size={15} strokeWidth={2.4} />
+                        </div>
+                        <span style={{
+                          fontSize: '0.86rem',
+                          fontWeight: 900,
+                          color: score > 0 ? DOPA.text : DOPA.hint,
+                        }}>
+                          {score}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: DOPA.textSecondary, marginTop: 5 }}>
                         {name}
                       </span>
-                      {done && <CheckCircle2 size={12} color={color} />}
                     </div>
-                    <div style={{
-                      fontSize: '0.64rem',
-                      fontWeight: 600,
-                      color: done ? color : DOPA.muted,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}>
-                      {done ? `${verb} · ${status}` : status}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </section>
 
-        {/* SEGMENTED TABS: ROLETA vs TAREFAS */}
+        {/* SEGMENTED TABS BRANCAS */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
           gap: 6,
-          padding: 5,
+          padding: 4,
           borderRadius: 16,
-          background: 'rgba(17, 22, 38, 0.85)',
+          backgroundColor: '#FFFFFF',
           border: `1px solid ${DOPA.border}`,
-          marginBottom: 16,
+          marginBottom: 14,
+          boxShadow: '0 4px 12px rgba(19, 42, 34, 0.03)',
         }}>
           <button
             type="button"
             onClick={() => setTab('roleta')}
             style={{
-              padding: '10px 12px',
+              padding: '9px 10px',
               borderRadius: 12,
               border: 'none',
-              background: tab === 'roleta'
-                ? 'linear-gradient(135deg, rgba(236,72,153,0.9), rgba(139,92,246,0.9))'
-                : 'transparent',
-              color: tab === 'roleta' ? '#fff' : DOPA.muted,
-              fontSize: '0.82rem',
+              background: tab === 'roleta' ? DOPA.green : 'transparent',
+              color: tab === 'roleta' ? '#FFFFFF' : DOPA.muted,
+              fontSize: '0.8rem',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'inline-flex',
@@ -427,14 +449,12 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
             type="button"
             onClick={() => setTab('tarefas')}
             style={{
-              padding: '10px 12px',
+              padding: '9px 10px',
               borderRadius: 12,
               border: 'none',
-              background: tab === 'tarefas'
-                ? 'linear-gradient(135deg, rgba(236,72,153,0.9), rgba(139,92,246,0.9))'
-                : 'transparent',
-              color: tab === 'tarefas' ? '#fff' : DOPA.muted,
-              fontSize: '0.82rem',
+              background: tab === 'tarefas' ? DOPA.green : 'transparent',
+              color: tab === 'tarefas' ? '#FFFFFF' : DOPA.muted,
+              fontSize: '0.8rem',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'inline-flex',
@@ -444,19 +464,19 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
             }}
           >
             <ListChecks size={15} />
-            Concluídas & Fila
+            Concluídas &amp; Fila
           </button>
         </div>
 
-        {/* TOAST DE FEEDBACK */}
+        {/* TOAST */}
         {toast && (
           <div style={{
-            marginBottom: 14,
+            marginBottom: 12,
             padding: '10px 14px',
             borderRadius: 14,
-            background: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(139,92,246,0.22))',
-            border: '1px solid rgba(236, 72, 153, 0.45)',
-            color: '#FDF2F8',
+            backgroundColor: DOPA.greenSoft,
+            border: `1px solid ${DOPA.greenBorder}`,
+            color: DOPA.greenDark,
             fontSize: '0.78rem',
             fontWeight: 800,
             textAlign: 'center',
@@ -470,10 +490,10 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
         {tab === 'roleta' && (
           <div style={{ animation: 'dopaFadeUp 0.25s ease' }}>
             {/* Filtros Pessoal / Trabalho */}
-            <div style={{ display: 'flex', gap: 7, marginBottom: 16 }}>
+            <div style={{ display: 'flex', gap: 7, marginBottom: 14 }}>
               {[
                 { id: 'todas', label: `Todas (${pendentes.length})` },
-                { id: 'pessoal', label: `Pessoal (${countPessoal})`, Icon: Home, color: DOPA.pink },
+                { id: 'pessoal', label: `Pessoal (${countPessoal})`, Icon: Home, color: DOPA.green },
                 { id: 'trabalho', label: `Trabalho (${countTrabalho})`, Icon: Briefcase, color: DOPA.sky },
               ].map((f) => {
                 const active = filtroCat === f.id;
@@ -488,9 +508,9 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                       flex: 1,
                       padding: '8px 6px',
                       borderRadius: 12,
-                      border: `1px solid ${active ? 'rgba(236,72,153,0.55)' : DOPA.border}`,
-                      background: active ? 'rgba(236,72,153,0.16)' : 'rgba(255,255,255,0.03)',
-                      color: active ? '#fff' : DOPA.muted,
+                      border: `1px solid ${active ? DOPA.green : DOPA.border}`,
+                      backgroundColor: active ? DOPA.greenSoft : '#FFFFFF',
+                      color: active ? DOPA.greenDark : DOPA.muted,
                       fontSize: '0.72rem',
                       fontWeight: 800,
                       cursor: drawnTask ? 'default' : 'pointer',
@@ -501,7 +521,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                       gap: 4,
                     }}
                   >
-                    {FIcon && <FIcon size={12} color={active ? '#fff' : f.color} />}
+                    {FIcon && <FIcon size={12} color={active ? DOPA.greenDark : f.color} />}
                     {f.label}
                   </button>
                 );
@@ -509,7 +529,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
             </div>
 
             {/* PALCO PRINCIPAL: CARD SORTEADO OU ROLETA NUMÉRICA */}
-            <div style={{ marginBottom: 20 }}>
+            <div style={{ marginBottom: 16 }}>
               {drawnTask ? (
                 <DrawnTaskCard
                   task={drawnTask}
@@ -518,22 +538,25 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                 />
               ) : (
                 <div style={{
-                  background: DOPA.surface,
-                  backdropFilter: 'blur(16px)',
+                  backgroundColor: '#FFFFFF',
                   border: `1px solid ${DOPA.border}`,
-                  borderRadius: 26,
-                  padding: '20px 16px 18px',
-                  boxShadow: '0 18px 46px rgba(0,0,0,0.38)',
+                  borderRadius: 24,
+                  padding: '18px 16px 16px',
+                  boxShadow: '0 8px 24px rgba(19, 42, 34, 0.05)',
                 }}>
-                  <div style={{ textAlign: 'center', marginBottom: 12 }}>
+                  <div style={{ textAlign: 'center', marginBottom: 10 }}>
                     <span style={{
-                      fontSize: '0.68rem',
+                      display: 'inline-block',
+                      padding: '3px 10px',
+                      borderRadius: 99,
+                      backgroundColor: DOPA.greenSoft,
+                      color: DOPA.greenDark,
+                      fontSize: '0.66rem',
                       fontWeight: 800,
-                      letterSpacing: '0.8px',
+                      letterSpacing: '0.6px',
                       textTransform: 'uppercase',
-                      color: '#F472B6',
                     }}>
-                      Números misteriosos · Sem spoiler
+                      Roleta de números misteriosos
                     </span>
                   </div>
                   <NumericRoulette
@@ -544,45 +567,50 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
               )}
             </div>
 
-            {/* PILHA VISUAL DE CONCLUÍDAS HOJE */}
+            {/* PILHA DE CONCLUÍDAS HOJE (ESTILO CARD DESTACADO VERDE DA REFERÊNCIA) */}
             {concluidasHoje.length > 0 && (
               <div style={{
-                marginBottom: 18,
-                padding: '13px 14px',
+                marginBottom: 16,
                 borderRadius: 20,
-                background: 'linear-gradient(145deg, rgba(16, 185, 129, 0.14) 0%, rgba(17, 22, 38, 0.85) 100%)',
-                border: '1px solid rgba(16, 185, 129, 0.32)',
+                backgroundColor: '#FFFFFF',
+                border: `1.5px solid ${DOPA.green}`,
+                overflow: 'hidden',
+                boxShadow: '0 6px 18px rgba(46, 155, 95, 0.08)',
                 animation: pilePulse ? 'dopaPilePulse 0.8s ease' : undefined,
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 }}>
-                  <span style={{
-                    fontSize: '0.76rem', fontWeight: 900, color: '#34D399',
-                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                  }}>
-                    <CheckCircle2 size={14} /> Pilha de Concluídas hoje ({concluidasHoje.length})
+                <div style={{
+                  backgroundColor: DOPA.green,
+                  color: '#FFFFFF',
+                  padding: '6px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <CheckCircle2 size={13} /> Concluídas hoje ({concluidasHoje.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => setTab('tarefas')}
                     style={{
-                      background: 'none', border: 'none', color: '#6EE7B7',
-                      fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer',
+                      background: 'none', border: 'none', color: '#FFFFFF',
+                      fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline',
                     }}
                   >
-                    Ver tudo
+                    Ver todas
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <div style={{ padding: '12px 14px', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {concluidasHoje.slice(0, 6).map((t) => (
                     <span
                       key={t.id}
                       style={{
                         padding: '5px 10px',
                         borderRadius: 99,
-                        background: 'rgba(16, 185, 129, 0.18)',
-                        border: '1px solid rgba(16, 185, 129, 0.35)',
-                        color: '#ECFDF5',
+                        backgroundColor: DOPA.greenSoft,
+                        border: `1px solid ${DOPA.greenBorder}`,
+                        color: DOPA.greenDark,
                         fontSize: '0.7rem',
                         fontWeight: 700,
                         maxWidth: '100%',
@@ -598,23 +626,23 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
               </div>
             )}
 
-            {/* ADICIONAR NOVA MICRO-TAREFA À ROLETA */}
+            {/* ADICIONAR NOVA MICRO-TAREFA */}
             <form
               onSubmit={handleAddTask}
               style={{
-                background: DOPA.surface,
-                backdropFilter: 'blur(16px)',
+                backgroundColor: '#FFFFFF',
                 border: `1px solid ${DOPA.border}`,
                 borderRadius: 22,
                 padding: '16px',
                 marginBottom: 14,
+                boxShadow: '0 6px 18px rgba(19, 42, 34, 0.04)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 900, color: DOPA.text }}>
-                  Nova micro-tarefa na roleta
+                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: DOPA.text }}>
+                  Nova micro-tarefa
                 </span>
-                <span style={{ fontSize: '0.66rem', color: DOPA.muted, fontWeight: 700 }}>
+                <span style={{ fontSize: '0.68rem', color: DOPA.muted, fontWeight: 600 }}>
                   Ganha número aleatório
                 </span>
               </div>
@@ -623,14 +651,14 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                 type="text"
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
-                placeholder="Ex: Responder aquela mensagem ou arrumar a mesa..."
+                placeholder="Ex: Responder mensagem adiada ou arrumar a mesa..."
                 maxLength={120}
                 style={{
                   width: '100%',
                   padding: '12px 13px',
                   borderRadius: 13,
                   border: `1px solid ${DOPA.borderStrong}`,
-                  background: 'rgba(9, 11, 20, 0.72)',
+                  backgroundColor: DOPA.surfaceSoft,
                   color: DOPA.text,
                   fontSize: '0.86rem',
                   fontWeight: 600,
@@ -644,9 +672,9 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
               <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', gap: 5, flex: '1 1 150px' }}>
                   {[
-                    { id: 'pessoal', label: 'Pessoal', Icon: Home, color: DOPA.pink },
-                    { id: 'trabalho', label: 'Trabalho', Icon: Briefcase, color: DOPA.sky },
-                  ].map(({ id, label, Icon, color }) => {
+                    { id: 'pessoal', label: 'Pessoal', Icon: Home, color: DOPA.green, bg: DOPA.greenSoft },
+                    { id: 'trabalho', label: 'Trabalho', Icon: Briefcase, color: DOPA.sky, bg: '#EFF6FF' },
+                  ].map(({ id, label, Icon, color, bg }) => {
                     const active = categoria === id;
                     return (
                       <button
@@ -658,8 +686,8 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                           padding: '8px 8px',
                           borderRadius: 11,
                           border: `1px solid ${active ? color : DOPA.border}`,
-                          background: active ? `${color}22` : 'rgba(255,255,255,0.03)',
-                          color: active ? '#fff' : DOPA.muted,
+                          backgroundColor: active ? bg : '#FFFFFF',
+                          color: active ? color : DOPA.muted,
                           fontSize: '0.73rem',
                           fontWeight: 800,
                           cursor: 'pointer',
@@ -689,10 +717,10 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                           padding: '8px 6px',
                           borderRadius: 11,
                           border: `1px solid ${active ? meta.color : DOPA.border}`,
-                          background: active ? meta.bg : 'rgba(255,255,255,0.03)',
+                          backgroundColor: active ? meta.bg : '#FFFFFF',
                           color: active ? meta.color : DOPA.muted,
                           fontSize: '0.73rem',
-                          fontWeight: 900,
+                          fontWeight: 800,
                           cursor: 'pointer',
                         }}
                       >
@@ -712,11 +740,11 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                   borderRadius: 14,
                   border: 'none',
                   background: !titulo.trim() || salvando
-                    ? 'rgba(255,255,255,0.07)'
-                    : 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
-                  color: !titulo.trim() || salvando ? DOPA.hint : '#fff',
+                    ? '#E5ECE8'
+                    : 'linear-gradient(135deg, #2E9B5F 0%, #228B53 100%)',
+                  color: !titulo.trim() || salvando ? DOPA.muted : '#FFFFFF',
                   fontSize: '0.84rem',
-                  fontWeight: 900,
+                  fontWeight: 800,
                   cursor: !titulo.trim() || salvando ? 'not-allowed' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -731,7 +759,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
 
             {/* PACOTES DE IDEIAS PRONTAS */}
             <div style={{
-              background: 'rgba(17, 22, 38, 0.58)',
+              backgroundColor: '#FFFFFF',
               border: `1px solid ${DOPA.border}`,
               borderRadius: 20,
               overflow: 'hidden',
@@ -754,7 +782,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                 }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Sparkles size={14} color="#F472B6" />
+                  <Sparkles size={14} color={DOPA.green} />
                   Ideias prontas para encher a roleta
                 </span>
                 {packsOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -768,7 +796,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                       style={{
                         padding: '12px',
                         borderRadius: 15,
-                        background: 'rgba(9, 11, 20, 0.65)',
+                        backgroundColor: DOPA.surfaceSoft,
                         border: `1px solid ${DOPA.border}`,
                         display: 'flex',
                         flexDirection: 'column',
@@ -795,9 +823,9 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                           width: '100%',
                           padding: '8px 10px',
                           borderRadius: 10,
-                          border: `1px solid ${pack.accent}66`,
-                          background: `${pack.accent}20`,
-                          color: '#fff',
+                          border: `1px solid ${pack.accent}55`,
+                          backgroundColor: pack.bg,
+                          color: pack.accent,
                           fontSize: '0.72rem',
                           fontWeight: 800,
                           cursor: carregandoPack ? 'wait' : 'pointer',
@@ -819,8 +847,8 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
             {/* CONCLUÍDAS HOJE */}
             <section>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <h2 style={{ fontSize: '0.92rem', fontWeight: 900, color: '#34D399', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <CheckCircle2 size={16} /> Concluídas hoje ({concluidasHoje.length})
+                <h2 style={{ fontSize: '0.9rem', fontWeight: 800, color: DOPA.greenDark, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <CheckCircle2 size={16} color={DOPA.green} /> Concluídas hoje ({concluidasHoje.length})
                 </h2>
               </div>
 
@@ -828,7 +856,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                 <div style={{
                   padding: '22px 16px',
                   borderRadius: 18,
-                  background: DOPA.surface,
+                  backgroundColor: '#FFFFFF',
                   border: `1px dashed ${DOPA.borderStrong}`,
                   textAlign: 'center',
                   color: DOPA.muted,
@@ -847,8 +875,8 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                         style={{
                           padding: '12px 14px',
                           borderRadius: 16,
-                          background: 'rgba(16, 185, 129, 0.1)',
-                          border: '1px solid rgba(16, 185, 129, 0.28)',
+                          backgroundColor: '#FFFFFF',
+                          border: `1px solid ${DOPA.greenBorder}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -858,20 +886,20 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                           <span style={{
                             padding: '4px 8px', borderRadius: 9,
-                            background: 'rgba(16, 185, 129, 0.22)', color: '#6EE7B7',
+                            backgroundColor: DOPA.greenSoft, color: DOPA.greenDark,
                             fontSize: '0.72rem', fontWeight: 900, flexShrink: 0,
                           }}>
                             #{String(t.numero).padStart(2, '0')}
                           </span>
                           <div style={{ minWidth: 0 }}>
                             <div style={{
-                              fontSize: '0.84rem', fontWeight: 800, color: '#ECFDF5',
-                              textDecoration: 'line-through', textDecorationColor: 'rgba(52,211,153,0.6)',
+                              fontSize: '0.84rem', fontWeight: 700, color: DOPA.text,
+                              textDecoration: 'line-through', textDecorationColor: DOPA.green,
                               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             }}>
                               {t.titulo}
                             </div>
-                            <div style={{ fontSize: '0.68rem', color: '#6EE7B7', fontWeight: 600, marginTop: 2 }}>
+                            <div style={{ fontSize: '0.68rem', color: DOPA.muted, fontWeight: 600, marginTop: 2 }}>
                               {t.categoria === 'trabalho' ? 'Trabalho' : 'Pessoal'} · {eff.label} · às {formatHour(t.concluida_em)}
                             </div>
                           </div>
@@ -882,7 +910,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                           onClick={() => removerTarefa(t.id)}
                           aria-label="Apagar registro"
                           style={{
-                            background: 'none', border: 'none', color: 'rgba(148, 163, 184, 0.6)',
+                            background: 'none', border: 'none', color: DOPA.hint,
                             cursor: 'pointer', padding: 6, flexShrink: 0,
                           }}
                         >
@@ -898,7 +926,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
             {/* ATIVAS NA ROLETA */}
             <section>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <h2 style={{ fontSize: '0.92rem', fontWeight: 900, color: DOPA.text }}>
+                <h2 style={{ fontSize: '0.9rem', fontWeight: 800, color: DOPA.text }}>
                   Na roleta agora ({pendentes.length})
                 </h2>
 
@@ -909,8 +937,8 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                     padding: '5px 10px',
                     borderRadius: 10,
                     border: `1px solid ${DOPA.borderStrong}`,
-                    background: modoMisterio ? 'rgba(139, 92, 246, 0.22)' : 'rgba(255,255,255,0.04)',
-                    color: modoMisterio ? '#DDD6FE' : DOPA.muted,
+                    backgroundColor: modoMisterio ? DOPA.greenSoft : '#FFFFFF',
+                    color: modoMisterio ? DOPA.greenDark : DOPA.muted,
                     fontSize: '0.7rem',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -928,7 +956,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                 <div style={{
                   padding: '22px 16px',
                   borderRadius: 18,
-                  background: DOPA.surface,
+                  backgroundColor: '#FFFFFF',
                   border: `1px dashed ${DOPA.borderStrong}`,
                   textAlign: 'center',
                   color: DOPA.muted,
@@ -947,7 +975,7 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                         style={{
                           padding: '12px 14px',
                           borderRadius: 16,
-                          background: DOPA.surface,
+                          backgroundColor: '#FFFFFF',
                           border: `1px solid ${DOPA.border}`,
                           display: 'flex',
                           alignItems: 'center',
@@ -958,16 +986,16 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                           <span style={{
                             padding: '5px 9px', borderRadius: 10,
-                            background: 'linear-gradient(135deg, rgba(236,72,153,0.28), rgba(139,92,246,0.28))',
-                            border: '1px solid rgba(236,72,153,0.4)',
-                            color: '#FDF2F8', fontSize: '0.76rem', fontWeight: 900, flexShrink: 0,
+                            backgroundColor: DOPA.greenSoft,
+                            border: `1px solid ${DOPA.greenBorder}`,
+                            color: DOPA.greenDark, fontSize: '0.76rem', fontWeight: 900, flexShrink: 0,
                           }}>
                             #{String(t.numero).padStart(2, '0')}
                           </span>
                           <div style={{ minWidth: 0 }}>
                             <div style={{
                               fontSize: '0.84rem',
-                              fontWeight: 800,
+                              fontWeight: 700,
                               color: modoMisterio ? DOPA.muted : DOPA.text,
                               fontStyle: modoMisterio ? 'italic' : 'normal',
                               overflow: 'hidden',
@@ -977,12 +1005,12 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                               {modoMisterio ? 'Micro-tarefa misteriosa' : t.titulo}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                              <span style={{ fontSize: '0.66rem', color: DOPA.muted, fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.66rem', color: DOPA.muted, fontWeight: 600 }}>
                                 {t.categoria === 'trabalho' ? 'Trabalho' : 'Pessoal'}
                               </span>
                               <span style={{
                                 fontSize: '0.64rem', fontWeight: 800, padding: '1px 7px', borderRadius: 99,
-                                background: eff.bg, color: eff.color,
+                                backgroundColor: eff.bg, color: eff.color,
                               }}>
                                 {eff.label}
                               </span>
@@ -995,10 +1023,10 @@ export default function Dopa({ user: userProp, onBack, onNavigateApp }) {
                           onClick={() => removerTarefa(t.id)}
                           aria-label="Remover da roleta"
                           style={{
-                            background: 'rgba(244, 63, 94, 0.1)',
-                            border: '1px solid rgba(244, 63, 94, 0.22)',
+                            backgroundColor: '#FEF2F2',
+                            border: '1px solid #FECACA',
                             borderRadius: 9,
-                            color: '#FDA4AF',
+                            color: '#DC2626',
                             cursor: 'pointer',
                             padding: 7,
                             display: 'flex',

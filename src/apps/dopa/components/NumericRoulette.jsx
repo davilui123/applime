@@ -23,14 +23,12 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
   const [winnerId, setWinnerId] = useState(null);
   const tickTimeoutsRef = useRef([]);
 
-  // Mostra até 14 fatias legíveis na roleta (se houver mais, pega as 14 primeiras)
   const wheelTasks = useMemo(() => tasks.slice(0, 14), [tasks]);
   const count = wheelTasks.length;
 
   function scheduleTicks(totalMs) {
     tickTimeoutsRef.current.forEach(clearTimeout);
     tickTimeoutsRef.current = [];
-    // Curva de desaceleração realista dos cliques da roleta
     const steps = 26;
     for (let i = 0; i < steps; i += 1) {
       const progress = i / steps;
@@ -50,15 +48,12 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
 
     const winIndex = Math.floor(Math.random() * count);
     const sliceAngle = 360 / count;
-    // Centro da fatia vencedora em graus a partir do topo (0°)
     const sliceCenter = winIndex * sliceAngle + sliceAngle / 2;
-    // Para trazer sliceCenter ao ponteiro superior (0°), giramos para (360 - sliceCenter)
     const desiredMod = (360 - sliceCenter) % 360;
     const currentMod = ((rotation % 360) + 360) % 360;
     let delta = desiredMod - currentMod;
     if (delta < 0) delta += 360;
 
-    // 5 a 6 voltas completas + pequeno jitter natural dentro da fatia
     const extraSpins = (5 + Math.floor(Math.random() * 2)) * 360;
     const jitter = count > 1 ? (Math.random() - 0.5) * (sliceAngle * 0.42) : 0;
     const targetRotation = rotation + extraSpins + delta + jitter;
@@ -78,32 +73,32 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
     }, durationMs);
   }
 
-  const size = 292;
+  const size = 286;
   const cx = size / 2;
   const cy = size / 2;
-  const outerR = 134;
+  const outerR = 130;
   const rimDots = 16;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
       {/* Container da Roleta + Ponteiro */}
       <div style={{ position: 'relative', width: size, height: size, marginBottom: 16 }}>
-        {/* Halo de brilho atrás da roleta */}
+        {/* Sombra suave verde-cinza abaixo da roda */}
         <div style={{
-          position: 'absolute', inset: 10, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(236,72,153,0.32) 0%, rgba(139,92,246,0.12) 55%, transparent 74%)',
-          filter: 'blur(12px)', pointerEvents: 'none',
+          position: 'absolute', inset: 8, borderRadius: '50%',
+          boxShadow: '0 14px 32px rgba(24, 90, 56, 0.14)',
+          pointerEvents: 'none',
         }} />
 
         {/* Ponteiro superior fixo */}
         <div style={{
-          position: 'absolute', top: -6, left: '50%', zIndex: 15,
+          position: 'absolute', top: -7, left: '50%', zIndex: 15,
           transform: 'translateX(-50%)',
           animation: spinning ? 'dopaPointerBounce 0.16s infinite' : undefined,
-          filter: 'drop-shadow(0 4px 10px rgba(244, 63, 94, 0.7))',
+          filter: 'drop-shadow(0 3px 6px rgba(19, 42, 34, 0.25))',
         }}>
           <svg width="28" height="30" viewBox="0 0 28 30">
-            <path d="M14 29 L2 5 Q14 0 26 5 Z" fill="#F43F5E" stroke="#FFF" strokeWidth="2.2" />
+            <path d="M14 29 L2 5 Q14 0 26 5 Z" fill="#132A22" stroke="#FFFFFF" strokeWidth="2.4" />
           </svg>
         </div>
 
@@ -114,18 +109,18 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
           viewBox={`0 0 ${size} ${size}`}
           style={{ display: 'block', position: 'relative', zIndex: 5 }}
         >
-          {/* Aro externo fixo com luzinhas */}
-          <circle cx={cx} cy={cy} r={outerR + 8} fill="#12182B" stroke="rgba(255,255,255,0.14)" strokeWidth="2" />
+          {/* Aro externo limpo branco + cinza */}
+          <circle cx={cx} cy={cy} r={outerR + 9} fill="#FFFFFF" stroke="#DCE6E0" strokeWidth="2.5" />
           {Array.from({ length: rimDots }).map((_, i) => {
-            const p = polarToCartesian(cx, cy, outerR + 4, (360 / rimDots) * i);
+            const p = polarToCartesian(cx, cy, outerR + 4.5, (360 / rimDots) * i);
             const lit = spinning ? i % 2 === 0 : i % 2 === 1;
             return (
               <circle
                 key={i}
                 cx={p.x}
                 cy={p.y}
-                r={2.5}
-                fill={lit ? '#FBBF24' : 'rgba(255,255,255,0.22)'}
+                r={2.6}
+                fill={lit ? '#2E9B5F' : '#CBD8D1'}
               />
             );
           })}
@@ -139,16 +134,16 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
             }}
           >
             {count === 0 ? (
-              <circle cx={cx} cy={cy} r={outerR - 2} fill="#171E34" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
+              <circle cx={cx} cy={cy} r={outerR - 2} fill="#EFF4F1" stroke="#DCE6E0" strokeWidth="2" />
             ) : count === 1 ? (
               <>
                 <circle
                   cx={cx}
                   cy={cy}
                   r={outerR - 2}
-                  fill={EFFORT_META[wheelTasks[0].minutos]?.color || DOPA.pink}
-                  stroke="#090B14"
-                  strokeWidth="2.5"
+                  fill={EFFORT_META[wheelTasks[0].minutos]?.color || DOPA.green}
+                  stroke="#FFFFFF"
+                  strokeWidth="3"
                 />
                 <text
                   x={cx}
@@ -168,10 +163,7 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
                 const start = idx * sliceAngle;
                 const end = start + sliceAngle;
                 const mid = start + sliceAngle / 2;
-                const effortCol = EFFORT_META[t.minutos]?.color;
-                const fill = count <= 6
-                  ? (effortCol || WHEEL_SLICE_PALETTE[idx % WHEEL_SLICE_PALETTE.length])
-                  : WHEEL_SLICE_PALETTE[idx % WHEEL_SLICE_PALETTE.length];
+                const fill = WHEEL_SLICE_PALETTE[idx % WHEEL_SLICE_PALETTE.length];
                 const isWinner = winnerId === t.id;
                 const labelPos = polarToCartesian(cx, cy, outerR * 0.67, mid);
                 const dotPos = polarToCartesian(cx, cy, outerR * 0.88, mid);
@@ -181,13 +173,11 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
                     <path
                       d={describeWedge(cx, cy, outerR - 2, start, end)}
                       fill={fill}
-                      fillOpacity={isWinner ? 1 : 0.88}
-                      stroke="#090B14"
-                      strokeWidth="2.2"
+                      fillOpacity={isWinner ? 1 : 0.92}
+                      stroke="#FFFFFF"
+                      strokeWidth="2.6"
                     />
-                    {/* Bolinha de esforço na borda */}
-                    <circle cx={dotPos.x} cy={dotPos.y} r="3.2" fill="#FFFFFF" fillOpacity="0.85" />
-                    {/* Apenas o número aleatório (mistério!) */}
+                    <circle cx={dotPos.x} cy={dotPos.y} r="3" fill="#FFFFFF" fillOpacity="0.9" />
                     <text
                       x={labelPos.x}
                       y={labelPos.y}
@@ -197,7 +187,7 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
                       textAnchor="middle"
                       dominantBaseline="central"
                       transform={`rotate(${mid}, ${labelPos.x}, ${labelPos.y})`}
-                      style={{ textShadow: '0 1px 4px rgba(0,0,0,0.45)' }}
+                      style={{ textShadow: '0 1px 3px rgba(0,0,0,0.22)' }}
                     >
                       {String(t.numero).padStart(2, '0')}
                     </text>
@@ -222,16 +212,16 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
             width: 78,
             height: 78,
             borderRadius: '50%',
-            border: '4px solid #090B14',
+            border: '5px solid #FFFFFF',
             background: count === 0
-              ? '#1E293B'
-              : 'linear-gradient(145deg, #F43F5E 0%, #8B5CF6 100%)',
+              ? '#CBD5E1'
+              : 'linear-gradient(145deg, #65C43E 0%, #2E9B5F 100%)',
             color: '#fff',
-            fontSize: '0.78rem',
+            fontSize: '0.76rem',
             fontWeight: 900,
-            letterSpacing: '0.8px',
+            letterSpacing: '0.7px',
             cursor: spinning || count === 0 ? 'default' : 'pointer',
-            boxShadow: count > 0 ? '0 0 26px rgba(244, 63, 94, 0.55), inset 0 2px 6px rgba(255,255,255,0.35)' : 'none',
+            boxShadow: count > 0 ? '0 8px 20px rgba(46, 155, 95, 0.42)' : 'none',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -244,25 +234,25 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
         </button>
       </div>
 
-      {/* Botão grande auxiliar abaixo */}
+      {/* Botão grande verde abaixo */}
       <button
         type="button"
         disabled={spinning || disabled || count === 0}
         onClick={handleSpin}
         style={{
           width: '100%',
-          padding: '15px 18px',
-          borderRadius: 18,
+          padding: '14px 18px',
+          borderRadius: 16,
           border: 'none',
           background: count === 0
-            ? 'rgba(255,255,255,0.06)'
-            : 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
-          color: count === 0 ? DOPA.hint : '#fff',
-          fontSize: '0.96rem',
-          fontWeight: 900,
-          letterSpacing: '0.3px',
+            ? '#E5ECE8'
+            : 'linear-gradient(135deg, #2E9B5F 0%, #228B53 100%)',
+          color: count === 0 ? DOPA.muted : '#fff',
+          fontSize: '0.94rem',
+          fontWeight: 800,
+          letterSpacing: '0.1px',
           cursor: spinning || count === 0 ? 'not-allowed' : 'pointer',
-          boxShadow: count > 0 ? '0 10px 28px rgba(236, 72, 153, 0.35)' : 'none',
+          boxShadow: count > 0 ? '0 8px 20px rgba(46, 155, 95, 0.28)' : 'none',
           transition: 'transform 0.15s ease',
         }}
       >
@@ -270,7 +260,7 @@ export default function NumericRoulette({ tasks = [], onDrawn, disabled = false 
           ? 'Sorteando número misterioso...'
           : count === 0
             ? 'Adicione micro-tarefas abaixo para girar'
-            : `Girar Roleta (${tasks.length} ${tasks.length === 1 ? 'número' : 'números'} ativos)`}
+            : `Girar Roleta (${tasks.length} ${tasks.length === 1 ? 'número ativo' : 'números ativos'})`}
       </button>
     </div>
   );

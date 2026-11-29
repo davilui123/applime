@@ -53,13 +53,13 @@ function App() {
   const carouselItems = [
     {
       id: 'dopa',
-      icon: '🎰',
+      logo: '/logo-dopa.png',
       tag: 'NOVO APP',
       title: 'Dopa — Roleta de Dopamina',
       desc: 'Treinuu, IntelMe e IBRead conectados + roleta numérica de micro-tarefas.',
-      bg: 'linear-gradient(135deg, #1E1035 0%, #3B0764 55%, #831843 100%)',
-      dark: true,
-      accent: '#F472B6',
+      bg: 'linear-gradient(135deg, #ECFDF3 0%, #FFFFFF 100%)',
+      dark: false,
+      accent: '#2E9B5F',
     },
     {
       id: 'intelme',
@@ -83,13 +83,13 @@ function App() {
     },
     {
       id: 'treinuu',
-      icon: '🏐',
+      logo: '/logo-treinuu.png',
       tag: 'SAÚDE & ESPORTE',
       title: 'Treinuu — Evolução física',
       desc: 'Calistenia, corrida e recuperação focadas para o seu desempenho.',
-      bg: 'linear-gradient(135deg, #E6ECEB 0%, #FFFFFF 100%)',
-      dark: false,
-      accent: '#3D7B80',
+      bg: 'linear-gradient(135deg, #18181B 0%, #27272A 60%, #450A0A 100%)',
+      dark: true,
+      accent: '#EF4444',
     },
   ];
 
@@ -152,8 +152,7 @@ function App() {
     {
       id: 'dopa',
       label: 'Dopa',
-      icon: '🎰',
-      iconBg: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
+      logo: '/logo-dopa.png',
       category: 'Dopamina & Micro-tarefas',
       desc: 'Roleta numérica de micro-tarefas ligada ao Treinuu, IntelMe e IBRead.',
       badge: dopa.concluidasHoje > 0
@@ -161,7 +160,7 @@ function App() {
         : dopa.pendentes > 0
           ? `${dopa.pendentes} número${dopa.pendentes > 1 ? 's' : ''} na roleta`
           : 'Gire a roleta de micro-vitórias',
-      badgeColor: '#DB2777',
+      badgeColor: '#2E9B5F',
     },
     {
       id: 'intelme',
@@ -188,11 +187,11 @@ function App() {
     {
       id: 'treinuu',
       label: 'Treinuu',
-      icon: '🏐',
+      logo: '/logo-treinuu.png',
       category: 'Saúde & Esporte',
       desc: 'Calistenia, corrida e recuperação para vôlei.',
       badge: treinuu.streak > 0 ? `${treinuu.streak} dias seguidos` : 'Pronto para treinar',
-      badgeColor: '#3D7B80',
+      badgeColor: '#DC2626',
     },
   ];
 
