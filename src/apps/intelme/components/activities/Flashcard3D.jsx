@@ -3,6 +3,7 @@ import { RotateCw, CheckCircle2, BookmarkPlus, Sparkles, Volume2, Snail } from '
 import { THEME } from '../../lib/theme';
 import { playFlip, playCorrect } from '../../lib/sound';
 import { speakMandarin } from '../../lib/speech';
+import MandarinVisualCard from '../MandarinVisualCard';
 
 export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
   const [flipped, setFlipped] = useState(false);
@@ -92,18 +93,19 @@ export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
               )}
             </div>
 
-            <div style={{ margin: '16px 0' }}>
-              {data.hanzi && (
-                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: accent, letterSpacing: '1px', marginBottom: 4 }}>
-                  {data.hanzi}
-                </div>
-              )}
+            <div style={{ margin: '14px 0' }}>
+              {data.visual && <MandarinVisualCard visualKey={data.visual} />}
               {data.pinyin && (
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: THEME.amber, marginBottom: 10 }}>
+                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: accent, letterSpacing: '0.2px', marginBottom: 4 }}>
                   {data.pinyin}
                 </div>
               )}
-              <div style={{ fontSize: '1.06rem', fontWeight: 800, color: THEME.text, lineHeight: 1.45 }}>
+              {data.hanzi && (
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: THEME.muted, letterSpacing: '1.2px', marginBottom: 10 }}>
+                  {data.hanzi}
+                </div>
+              )}
+              <div style={{ fontSize: '1.02rem', fontWeight: 800, color: THEME.text, lineHeight: 1.45 }}>
                 {data.front}
               </div>
             </div>

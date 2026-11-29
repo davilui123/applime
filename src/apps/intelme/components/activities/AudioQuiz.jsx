@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Volume2, Snail } from 'lucide-react';
 import { THEME } from '../../lib/theme';
 import { speakMandarin } from '../../lib/speech';
+import MandarinVisualCard from '../MandarinVisualCard';
 
 export default function AudioQuiz({ data, accent = THEME.pink, onResult }) {
   const [selected, setSelected] = useState(null);
@@ -38,9 +39,11 @@ export default function AudioQuiz({ data, accent = THEME.pink, onResult }) {
         <Volume2 size={12} /> Escuta Ativa · zh-CN
       </span>
 
-      <p style={{ fontSize: '0.9rem', fontWeight: 700, color: THEME.textSecondary, marginBottom: 16, lineHeight: 1.45 }}>
+      <p style={{ fontSize: '0.9rem', fontWeight: 700, color: THEME.textSecondary, marginBottom: 14, lineHeight: 1.45 }}>
         {data.prompt}
       </p>
+
+      {data.visual && <MandarinVisualCard visualKey={data.visual} />}
 
       {/* Controles de áudio */}
       <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 18 }}>
@@ -105,9 +108,9 @@ export default function AudioQuiz({ data, accent = THEME.pink, onResult }) {
               }}
             >
               <div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800 }}>{opt.hanzi}</div>
-                <div style={{ fontSize: '0.74rem', color: answered ? 'inherit' : THEME.muted, marginTop: 1 }}>
-                  {opt.pinyin}
+                <div style={{ fontSize: '0.98rem', fontWeight: 800 }}>{opt.pinyin}</div>
+                <div style={{ fontSize: '0.78rem', color: answered ? 'inherit' : THEME.muted, marginTop: 2 }}>
+                  {opt.hanzi}
                 </div>
               </div>
               <div style={{ fontSize: '0.8rem', fontWeight: 700, textAlign: 'right', color: answered ? 'inherit' : THEME.textSecondary }}>

@@ -1,14 +1,32 @@
 import { useState } from 'react';
-import { Trophy, ArrowUp, ArrowDown, Flame, SlidersHorizontal, Check } from 'lucide-react';
+import { Trophy, ArrowUp, ArrowDown, Flame, SlidersHorizontal, Check, Shield, ShoppingBag, Zap } from 'lucide-react';
 import { THEME, LEAGUES, getLeagueInfo, buildWeeklyLeaderboard } from '../lib/theme';
+import { SHIELD_COST_XP, MAX_SHIELDS } from '../hooks/useIntelMeData';
+import { playCombo } from '../lib/sound';
 
-export default function LeagueTab({ perfil, userName, streak, onUpdateGoals }) {
+export default function LeagueTab({ perfil, userName, streak, onUpdateGoals, onBuyShield }) {
   const currentLeague = getLeagueInfo(perfil?.liga_nivel || 1);
   const leaderboard = buildWeeklyLeaderboard(perfil, userName);
   const [editingGoals, setEditingGoals] = useState(false);
   const [metaQ, setMetaQ] = useState(perfil?.meta_questoes_diaria || 5);
   const [metaM, setMetaM] = useState(perfil?.meta_minutos_diaria || 5);
   const [saving, setSaving] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const [shopMsg, setShopMsg] = useState('');
+
+  async function handleBuyShield() {
+    if (!onBuyShield || buying) return;
+    setBuying(true);
+    setShopMsg('');
+    const res = await onBuyShield();
+    setBuying(false);
+    if (res?.ok) {
+      playCombo();
+      setShopMsg('Escudo de Ofensiva adicionado! Ele protege 1 dia de ausência automaticamente.');
+    } else if (res?.reason) {
+      setShopMsg(res.reason);
+    }
+  }
 
   async function handleSaveGoals() {
     setSaving(true);
@@ -115,6 +133,78 @@ export default function LeagueTab({ perfil, userName, streak, onUpdateGoals }) {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Loja de XP — Escudo de Ofensiva */}
+      <div style={{
+        background: `linear-gradient(145deg, rgba(56, 189, 248, 0.14) 0%, rgba(17, 24, 39, 0.9) 75%)`,
+        border: '1px solid rgba(56, 189, 248, 0.3)', borderRadius: 22, padding: '16px',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <ShoppingBag size={17} color={THEME.sky} />
+            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: THEME.text }}>Loja de XP</span>
+          </div>
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 4,
+            fontSize: '0.72rem', fontWeight: 800, color: THEME.sky,
+            background: THEME.skyDim, padding: '3px 9px', borderRadius: 99,
+          }}>
+            <Shield size={12} /> {perfil?.escudos_ofensiva || 0}/{MAX_SHIELDS} escudos
+          </span>
+        </div>
+
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+          padding: '12px', borderRadius: 15, background: 'rgba(255,255,255,0.03)',
+          border: `1px solid ${THEME.border}`,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <div style={{
+              width: 42, height: 42, borderRadius: 13, background: THEME.skyDim,
+              border: '1px solid rgba(56,189,248,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}>
+              <Shield size={21} color={THEME.sky} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: THEME.text }}>Escudo de Ofensiva</div>
+              <div style={{ fontSize: '0.72rem', color: THEME.muted, lineHeight: 1.35, marginTop: 1 }}>
+                Congela sua ofensiva por 1 dia se você não conseguir estudar.
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={buying || (perfil?.xp_total || 0) < SHIELD_COST_XP || (perfil?.escudos_ofensiva || 0) >= MAX_SHIELDS}
+            onClick={handleBuyShield}
+            style={{
+              flexShrink: 0, padding: '9px 12px', borderRadius: 12, border: 'none',
+              background:
+                (perfil?.xp_total || 0) >= SHIELD_COST_XP && (perfil?.escudos_ofensiva || 0) < MAX_SHIELDS
+                  ? `linear-gradient(135deg, ${THEME.sky}, ${THEME.indigoSolid})`
+                  : 'rgba(255,255,255,0.06)',
+              color:
+                (perfil?.xp_total || 0) >= SHIELD_COST_XP && (perfil?.escudos_ofensiva || 0) < MAX_SHIELDS
+                  ? '#fff'
+                  : THEME.hint,
+              fontSize: '0.76rem', fontWeight: 800,
+              cursor:
+                (perfil?.xp_total || 0) >= SHIELD_COST_XP && (perfil?.escudos_ofensiva || 0) < MAX_SHIELDS
+                  ? 'pointer'
+                  : 'not-allowed',
+              display: 'inline-flex', alignItems: 'center', gap: 4,
+            }}
+          >
+            <Zap size={12} /> {buying ? '...' : `${SHIELD_COST_XP} XP`}
+          </button>
+        </div>
+
+        {shopMsg && (
+          <div style={{ marginTop: 10, fontSize: '0.74rem', color: THEME.emerald, fontWeight: 700 }}>
+            {shopMsg}
+          </div>
+        )}
       </div>
 
       {/* Configuração da Meta Diária da Ofensiva */}

@@ -3,6 +3,14 @@ import { supabase } from '../../../lib/supabaseClient';
 import { todayIso, computeRealStreak, buildWeeklyLeaderboard } from '../lib/theme';
 
 const SRS_DAYS = [0, 1, 3, 7, 15, 30];
+export const SHIELD_COST_XP = 150;
+export const MAX_SHIELDS = 3;
+
+function shiftIsoDate(iso, deltaDays) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + deltaDays);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
 
 function getWeekStartIso() {
   const now = new Date();
@@ -28,6 +36,7 @@ export function useIntelMeData(user) {
   const [simulados, setSimulados] = useState([]);
   const [discursivas, setDiscursivas] = useState([]);
   const [redacoes, setRedacoes] = useState([]);
+  const [shieldSavedNotice, setShieldSavedNotice] = useState(false);
 
   const carregar = useCallback(async () => {
     if (!userId) {
@@ -117,6 +126,50 @@ export function useIntelMeData(user) {
           .select()
           .single();
         if (atualizado) p = atualizado;
+      }
+
+      // Proteção automática de Escudo de Ofensiva:
+      // Se ontem não bateu meta, mas anteontem bateu, e há escudo disponível → protege a ofensiva!
+      const diariasLista = resDiarias.data || [];
+      const hoje = todayIso();
+      const ontem = shiftIsoDate(hoje, -1);
+      const anteontem = shiftIsoDate(hoje, -2);
+      const ontemMet = diariasLista.some((d) => d.data === ontem && d.meta_batida);
+      const anteontemMet = diariasLista.some((d) => d.data === anteontem && d.meta_batida);
+
+      if (p && !ontemMet && anteontemMet && (p.escudos_ofensiva || 0) > 0) {
+        const { data: diaProtegido } = await supabase
+          .from('intelme_atividade_diaria')
+          .upsert(
+            [{
+              user_id: userId,
+              data: ontem,
+              questoes_respondidas: 0,
+              questoes_certas: 0,
+              segundos_estudo: 0,
+              xp_ganho: 0,
+              meta_batida: true,
+            }],
+            { onConflict: 'user_id,data' }
+          )
+          .select()
+          .single();
+
+        const { data: pComEscudo } = await supabase
+          .from('intelme_perfil')
+          .update({
+            escudos_ofensiva: Math.max(0, (p.escudos_ofensiva || 1) - 1),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', userId)
+          .select()
+          .single();
+
+        if (diaProtegido) {
+          setAtividadesDiarias([diaProtegido, ...diariasLista.filter((d) => d.data !== ontem)]);
+        }
+        if (pComEscudo) p = pComEscudo;
+        setShieldSavedNotice(true);
       }
 
       setPerfil(p);
@@ -286,6 +339,31 @@ export function useIntelMeData(user) {
     if (atualizado) setPerfil(atualizado);
   }, [userId]);
 
+  const comprarEscudo = useCallback(async () => {
+    if (!userId || !perfil) return { ok: false, reason: 'Perfil não carregado' };
+    if ((perfil.escudos_ofensiva || 0) >= MAX_SHIELDS) {
+      return { ok: false, reason: `Você já tem o máximo de ${MAX_SHIELDS} escudos.` };
+    }
+    if ((perfil.xp_total || 0) < SHIELD_COST_XP) {
+      return { ok: false, reason: `Você precisa de ${SHIELD_COST_XP} XP para comprar um escudo.` };
+    }
+
+    const { data: atualizado, error } = await supabase
+      .from('intelme_perfil')
+      .update({
+        xp_total: (perfil.xp_total || 0) - SHIELD_COST_XP,
+        escudos_ofensiva: (perfil.escudos_ofensiva || 0) + 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('user_id', userId)
+      .select()
+      .single();
+
+    if (error) return { ok: false, reason: error.message };
+    if (atualizado) setPerfil(atualizado);
+    return { ok: true };
+  }, [userId, perfil]);
+
   const selecionarConcurso = useCallback(async (concursoId) => {
     if (!userId) return;
     const { data: atualizado } = await supabase
@@ -364,6 +442,8 @@ export function useIntelMeData(user) {
     simulados,
     discursivas,
     redacoes,
+    shieldSavedNotice,
+    dismissShieldNotice: () => setShieldSavedNotice(false),
     recarregar: carregar,
     registrarAtividade,
     registrarSRS,
@@ -371,6 +451,7 @@ export function useIntelMeData(user) {
     salvarSimulado,
     salvarRedacao,
     atualizarMetas,
+    comprarEscudo,
     selecionarConcurso,
   };
 }

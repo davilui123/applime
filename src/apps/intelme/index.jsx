@@ -35,8 +35,8 @@ export default function IntelMe({ onBack, user: propUser }) {
   const {
     loading, erro, concursos, disciplinas, modulos, atividades,
     perfil, progressoModulos, atividadeHoje, streak, srsCards, srsVencidos, simulados,
-    discursivas, redacoes,
-    recarregar, registrarAtividade, registrarSRS, concluirModulo, salvarSimulado, salvarRedacao, atualizarMetas, selecionarConcurso,
+    discursivas, redacoes, shieldSavedNotice, dismissShieldNotice,
+    recarregar, registrarAtividade, registrarSRS, concluirModulo, salvarSimulado, salvarRedacao, atualizarMetas, comprarEscudo, selecionarConcurso,
   } = useIntelMeData(user);
 
   const [tab, setTab] = useState('trilhas'); // trilhas | revisao | simulado | liga
@@ -350,6 +350,24 @@ export default function IntelMe({ onBack, user: propUser }) {
           </div>
         </header>
 
+        {shieldSavedNotice && (
+          <div
+            onClick={dismissShieldNotice}
+            style={{
+              marginBottom: 14, padding: '12px 14px', borderRadius: 16, cursor: 'pointer',
+              background: 'linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.16))',
+              border: '1px solid rgba(56,189,248,0.45)',
+              display: 'flex', alignItems: 'center', gap: 10,
+              animation: 'intelmePop 0.35s ease',
+            }}
+          >
+            <Shield size={20} color={THEME.sky} style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: '0.78rem', color: THEME.text, fontWeight: 700 }}>
+              Escudo de Ofensiva ativado! Sua sequência de {streak} dias foi protegida.
+            </div>
+          </div>
+        )}
+
         {goalToast && (
           <div style={{
             marginBottom: 14, padding: '12px 14px', borderRadius: 16,
@@ -434,13 +452,23 @@ export default function IntelMe({ onBack, user: propUser }) {
                     {ofensivaHojeOk ? 'Ofensiva de hoje garantida' : 'Meta diária da ofensiva'}
                   </span>
                 </div>
-                <span style={{
-                  fontSize: '0.68rem', fontWeight: 700, color: league.color,
-                  background: `${league.color}1A`, padding: '3px 9px', borderRadius: 99,
-                  border: `1px solid ${league.color}33`,
-                }}>
-                  {league.name}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 3,
+                    fontSize: '0.68rem', fontWeight: 800, color: THEME.sky,
+                    background: THEME.skyDim, padding: '3px 8px', borderRadius: 99,
+                    border: '1px solid rgba(56,189,248,0.28)',
+                  }}>
+                    <Shield size={11} /> {perfil?.escudos_ofensiva || 0}
+                  </span>
+                  <span style={{
+                    fontSize: '0.68rem', fontWeight: 700, color: league.color,
+                    background: `${league.color}1A`, padding: '3px 9px', borderRadius: 99,
+                    border: `1px solid ${league.color}33`,
+                  }}>
+                    {league.name}
+                  </span>
+                </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -852,13 +880,14 @@ export default function IntelMe({ onBack, user: propUser }) {
               />
             )}
 
-            {/* ABA 5: LIGA SEMANAL (Rookie → Ivy League) */}
+            {/* ABA 5: LIGA SEMANAL (Rookie → Ivy League) + LOJA DE XP */}
             {tab === 'liga' && (
               <LeagueTab
                 perfil={perfil}
                 userName={userName}
                 streak={streak}
                 onUpdateGoals={atualizarMetas}
+                onBuyShield={comprarEscudo}
               />
             )}
           </>
