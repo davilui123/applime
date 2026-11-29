@@ -1,69 +1,109 @@
 import { useState, useEffect } from 'react';
-// Importando os ícones da Lucide para modernizar o visual
-import { User, Settings, HelpCircle, ChevronRight, LogOut, LayoutGrid } from 'lucide-react';
-import Vision from './apps/vision';
-import IBRead from './apps/ibread';
+import { Settings, HelpCircle, ChevronRight, LogOut, LayoutGrid } from 'lucide-react';
+import { useAuth } from './context/AuthContext';
+import AuthScreen from './components/AuthScreen';
 import Treinuu from './apps/treinuu';
 import Greena from './apps/greena';
 import IntelMe from './apps/intelme';
-import Intergo from './apps/intergo';
+
+function getUserDisplay(user) {
+  const email = user?.email || '';
+  const fullName = user?.user_metadata?.full_name?.trim() || email.split('@')[0] || 'Usuário';
+  const parts = fullName.split(/\s+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+    : fullName.slice(0, 2).toUpperCase();
+  return { fullName, email, initials };
+}
 
 function App() {
+  const { session, user, loading, signOut } = useAuth();
   const [currentApp, setCurrentApp] = useState('hub');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
 
   const appsList = [
-    { id: 'intelme', label: 'IntelMe', icon: '🧠', category: 'Educação / Gamificação', desc: 'Astrofísica, Mandarim e concursos com o cão Intel.' },
-    { id: 'vision', label: 'Vision', icon: '👁️', category: 'Produtividade', desc: 'O painel central de controle da sua rotina diária.' },
-    { id: 'ibread', label: 'IBRead', icon: '📚', category: 'Leitura', desc: 'Leitor de EPUBs otimizado com Turbo Mode.' },
+    { id: 'intelme', label: 'IntelMe', icon: '🎯', category: 'Concursos & Estudos', desc: 'Trilhas por edital, tarjetas 3D, revisão espaçada e simulados.' },
+    { id: 'greena', label: 'Greena', icon: '💰', category: 'Finanças', desc: 'Economia, organização financeira e controle de metas.' },
     { id: 'treinuu', label: 'Treinuu', icon: '🏐', category: 'Saúde & Esporte', desc: 'Calistenia, corrida e recuperação para vôlei.' },
-    { id: 'greena', label: 'Greena', icon: '💰', category: 'Finanças', desc: 'Controle de gastos, quitação de dívidas e investimentos.' },
-    { id: 'intergo', label: 'Intergo', icon: '✈️', category: 'Viagens', desc: 'Planejador completo focado no seu intercâmbio.' },
   ];
 
   const carouselItems = [
-    { id: 'intelme', icon: '🧠', tag: 'EM DESTAQUE', title: 'IntelMe — Aprenda de verdade', desc: 'Astrofísica, Mandarim, Dev e Geopolítica em microlições gamificadas com o Intel.' },
-    { id: 'intergo', icon: '✈️', tag: 'NOVO', title: 'Intergo — Seu intercâmbio', desc: 'Roteiros, checklists e controle financeiro para você não se perder antes de embarcar.' },
-    { id: 'vision', icon: '👁️', tag: 'PRODUTIVIDADE', title: 'Vision — Painel da sua rotina', desc: 'Tarefas, hábitos e metas em um único painel limpo e focado.' }
+    { id: 'intelme', icon: '🎯', tag: 'EM DESTAQUE', title: 'IntelMe — Zere seu edital', desc: 'Trilha COREN (Quadrix), flashcards 3D, ofensiva diária e liga semanal.' },
+    { id: 'greena', icon: '💰', tag: 'FINANÇAS', title: 'Greena — Organização financeira', desc: 'Foque em economia, metas e clareza sobre o seu dinheiro.' },
+    { id: 'treinuu', icon: '🏐', tag: 'SAÚDE & ESPORTE', title: 'Treinuu — Evolução física', desc: 'Treinos objetivos de calistenia, corrida e recuperação.' },
   ];
 
   useEffect(() => {
-    if (currentApp !== 'hub') return;
+    if (!session) {
+      setCurrentApp('hub');
+      setIsDrawerOpen(false);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (!session || currentApp !== 'hub') return;
     const timer = setInterval(() => {
       setCarouselIndex((prevIndex) => (prevIndex + 1) % carouselItems.length);
     }, 4000);
     return () => clearInterval(timer);
-  }, [currentApp, carouselItems.length]);
+  }, [session, currentApp, carouselItems.length]);
+
+  if (loading) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--bg-main)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '10px',
+      }}>
+        <h1 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.8rem', fontWeight: 900, letterSpacing: '-0.8px' }}>
+          applime<span style={{ color: 'var(--applime-sage)', fontWeight: 400 }}>store</span>
+        </h1>
+        <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem', fontWeight: 600 }}>Carregando sessão...</span>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AuthScreen />;
+  }
+
+  const { fullName, email, initials } = getUserDisplay(user);
+
+  async function handleSignOut() {
+    setIsDrawerOpen(false);
+    setCurrentApp('hub');
+    await signOut();
+  }
 
   const renderContent = () => {
     switch (currentApp) {
-      case 'vision': return <Vision onBack={() => setCurrentApp('hub')} />;
-      case 'ibread': return <IBRead onBack={() => setCurrentApp('hub')} />;
-      case 'treinuu': return <Treinuu onBack={() => setCurrentApp('hub')} />;
-      case 'greena': return <Greena onBack={() => setCurrentApp('hub')} />;
-      case 'intelme': return <IntelMe onBack={() => setCurrentApp('hub')} />;
-      case 'intergo': return <Intergo onBack={() => setCurrentApp('hub')} />;
+      case 'treinuu': return <Treinuu key={user.id} user={user} onBack={() => setCurrentApp('hub')} />;
+      case 'greena': return <Greena key={user.id} user={user} onBack={() => setCurrentApp('hub')} />;
+      case 'intelme': return <IntelMe key={user.id} user={user} onBack={() => setCurrentApp('hub')} />;
       default: return renderStoreHub();
     }
   };
 
   const renderStoreHub = () => (
-    <div style={{ animation: 'fadeIn 0.3s ease', paddingBottom: '40px' }}>
-      
-      {/* 🎠 CARROSSEL ENCAPSULADO (Correção do estouro de tela) */}
-      <div style={{ 
-        position: 'relative', 
-        margin: '12px 0 0', 
+    <div style={{ maxWidth: '450px', margin: '0 auto', padding: '0 16px 40px', animation: 'fadeIn 0.3s ease' }}>
+      {/* CARROSSEL ENCAPSULADO */}
+      <div style={{
+        position: 'relative',
+        margin: '12px 0 0',
         overflow: 'hidden',
         borderRadius: '24px',
-        width: '100%'
+        width: '100%',
       }}>
         <div style={{
           display: 'flex',
           transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
           transform: `translateX(-${carouselIndex * 100}%)`,
-          width: '100%'
+          width: '100%',
         }}>
           {carouselItems.map((item) => (
             <div
@@ -71,10 +111,10 @@ function App() {
               onClick={() => setCurrentApp(item.id)}
               style={{
                 width: '100%',
-                flexMinus: '100%',
+                flexBasis: '100%',
                 flexShrink: 0,
                 cursor: 'pointer',
-                boxSizing: 'border-box'
+                boxSizing: 'border-box',
               }}
             >
               <div style={{
@@ -85,7 +125,7 @@ function App() {
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
-                boxSizing: 'border-box'
+                boxSizing: 'border-box',
               }}>
                 <span style={{ fontSize: '0.65rem', fontWeight: '700', color: 'var(--accent)', letterSpacing: '1.2px', display: 'block', marginBottom: '4px' }}>{item.tag}</span>
                 <h2 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.3rem', fontWeight: '800', marginBottom: '6px', lineHeight: '1.25', letterSpacing: '-0.3px' }}>{item.title}</h2>
@@ -96,7 +136,7 @@ function App() {
         </div>
       </div>
 
-      {/* 🎯 CARROSSEL DOTS */}
+      {/* CARROSSEL DOTS */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', margin: '12px 0 24px' }}>
         {carouselItems.map((_, i) => (
           <div
@@ -109,15 +149,15 @@ function App() {
               backgroundColor: 'var(--applime-ocean)',
               opacity: carouselIndex === i ? 1 : 0.25,
               transition: 'all 0.25s ease',
-              cursor: 'pointer'
+              cursor: 'pointer',
             }}
           />
         ))}
       </div>
 
       <h3 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.05rem', marginBottom: '14px', fontWeight: '700', letterSpacing: '-0.2px' }}>Seus Aplicativos</h3>
-      
-      {/* LISTA DE APLICATIVOS STYLE STORE */}
+
+      {/* LISTA DE APLICATIVOS */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {appsList.map((app) => (
           <div
@@ -131,7 +171,7 @@ function App() {
               justifyContent: 'space-between',
               gap: '12px',
               border: '1px solid var(--border-light)',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.005)'
+              boxShadow: '0 4px 12px rgba(0,0,0,0.005)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
@@ -157,7 +197,7 @@ function App() {
                 fontSize: '0.78rem',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
-                letterSpacing: '0.2px'
+                letterSpacing: '0.2px',
               }}
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--applime-ocean)'; e.currentTarget.style.color = '#fff'; }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(61, 123, 128, 0.06)'; e.currentTarget.style.color = 'var(--applime-ocean)'; }}
@@ -172,54 +212,61 @@ function App() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-main)', position: 'relative', overflowX: 'hidden' }}>
-      
       {currentApp === 'hub' && (
         <div style={{ maxWidth: '450px', margin: '0 auto', padding: '20px 16px 0' }}>
           <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <h1 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.65rem', fontWeight: '900', letterSpacing: '-0.8px' }}>
               applime<span style={{ color: 'var(--applime-sage)', fontWeight: '400' }}>store</span>
             </h1>
-            <div 
+            <div
               onClick={() => setIsDrawerOpen(true)}
-              style={{ 
+              title={email}
+              style={{
                 width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--applime-mint)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.8rem',
                 color: 'var(--applime-dark-purple)', border: '2px solid var(--applime-sage)', cursor: 'pointer',
-                boxShadow: '0 2px 8px rgba(119,177,169,0.2)'
+                boxShadow: '0 2px 8px rgba(119,177,169,0.2)',
               }}
             >
-              DS
+              {initials}
             </div>
           </header>
         </div>
       )}
 
-      {/* 👤 DRAWER REFORMULADO COM LUCIDE ICONS */}
+      {/* DRAWER DO USUÁRIO */}
       {isDrawerOpen && (
-        <div 
+        <div
           onClick={() => setIsDrawerOpen(false)}
           style={{
             position: 'fixed', inset: 0, backgroundColor: 'rgba(39, 10, 51, 0.25)', zIndex: 100,
-            display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(2px)', animation: 'fadeIn 0.2s ease'
+            display: 'flex', justifyContent: 'flex-end', backdropFilter: 'blur(2px)', animation: 'fadeIn 0.2s ease',
           }}
         >
-          <div 
+          <div
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: 'var(--bg-surface)', width: '270px', height: '100vh',
-              display: 'flex', flexDirection: 'column', boxShadow: '-8px 0 32px rgba(39, 10, 51, 0.06)'
+              display: 'flex', flexDirection: 'column', boxShadow: '-8px 0 32px rgba(39, 10, 51, 0.06)',
             }}
           >
             {/* Header do Drawer */}
             <div style={{ padding: '32px 24px 24px', background: 'linear-gradient(135deg, #F0F5F4 0%, #FFFFFF 100%)', borderBottom: '1px solid var(--border-light)' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'var(--applime-mint)', border: '2px solid var(--applime-sage)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '1rem', color: 'var(--applime-dark-purple)', marginBottom: '12px' }}>DS</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--applime-dark-purple)', letterSpacing: '-0.2px' }}>David Luiz da Silva</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1px', fontWeight: '500' }}>david.silva02@cps.sp.gov.br</div>
+              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'var(--applime-mint)', border: '2px solid var(--applime-sage)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '1rem', color: 'var(--applime-dark-purple)', marginBottom: '12px' }}>
+                {initials}
+              </div>
+              <div style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--applime-dark-purple)', letterSpacing: '-0.2px', wordBreak: 'break-word' }}>{fullName}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '1px', fontWeight: '500', wordBreak: 'break-all' }}>{email}</div>
             </div>
-            
-            {/* Itens do Menu com Ícones Reais e Alinhamento Preciso */}
+
+            {/* Itens do Menu */}
             <div style={{ padding: '16px 8px', flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--applime-dark-purple)', fontWeight: '600', cursor: 'pointer', transition: 'background 0.2s' }} onMouseEnter={(e)=>e.currentTarget.style.background='#F4F6F6'} onMouseLeave={(e)=>e.currentTarget.style.background='none'}>
+              <div
+                onClick={() => { setCurrentApp('hub'); setIsDrawerOpen(false); }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--applime-dark-purple)', fontWeight: '600', cursor: 'pointer', transition: 'background 0.2s' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#F4F6F6'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <LayoutGrid size={18} strokeWidth={2.2} style={{ color: 'var(--applime-ocean)' }} />
                   <span>Meus Aplicativos</span>
@@ -227,7 +274,12 @@ function App() {
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--applime-dark-purple)', fontWeight: '600', cursor: 'pointer', transition: 'background 0.2s' }} onMouseEnter={(e)=>e.currentTarget.style.background='#F4F6F6'} onMouseLeave={(e)=>e.currentTarget.style.background='none'}>
+              <div
+                onClick={() => setIsDrawerOpen(false)}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--applime-dark-purple)', fontWeight: '600', cursor: 'pointer', transition: 'background 0.2s' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#F4F6F6'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <Settings size={18} strokeWidth={2.2} style={{ color: 'var(--applime-ocean)' }} />
                   <span>Configurações</span>
@@ -235,7 +287,12 @@ function App() {
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--applime-dark-purple)', fontWeight: '600', cursor: 'pointer', transition: 'background 0.2s' }} onMouseEnter={(e)=>e.currentTarget.style.background='#F4F6F6'} onMouseLeave={(e)=>e.currentTarget.style.background='none'}>
+              <div
+                onClick={() => setIsDrawerOpen(false)}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--applime-dark-purple)', fontWeight: '600', cursor: 'pointer', transition: 'background 0.2s' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#F4F6F6'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'none'; }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <HelpCircle size={18} strokeWidth={2.2} style={{ color: 'var(--applime-ocean)' }} />
                   <span>Ajuda & Suporte</span>
@@ -244,14 +301,14 @@ function App() {
               </div>
             </div>
 
-            {/* Footer do Drawer com Logout */}
+            {/* Footer do Drawer com Logout real */}
             <div style={{ padding: '16px', borderTop: '1px solid var(--border-light)' }}>
-              <button 
-                onClick={() => setIsDrawerOpen(false)}
-                style={{ 
-                  width: '100%', padding: '10px', borderRadius: '12px', border: '1px solid rgba(226, 75, 74, 0.15)', 
-                  background: 'rgba(226, 75, 74, 0.04)', color: '#E24B4A', cursor: 'pointer', fontSize: '0.82rem', 
-                  fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
+              <button
+                onClick={handleSignOut}
+                style={{
+                  width: '100%', padding: '10px', borderRadius: '12px', border: '1px solid rgba(226, 75, 74, 0.15)',
+                  background: 'rgba(226, 75, 74, 0.04)', color: '#E24B4A', cursor: 'pointer', fontSize: '0.82rem',
+                  fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                 }}
               >
                 <LogOut size={14} strokeWidth={2.5} />

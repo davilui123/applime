@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "../../lib/supabaseClient";
+import { useAuth } from "../../context/AuthContext";
 
 // IMPORTANDO OS ÍCONES DA HUGEICONS (APENAS OS TESTADOS E SEGUROS!) ──────────
 import {
@@ -10,14 +11,14 @@ import {
   UserIcon,
   FireIcon,
   Moon02Icon,
+  ArrowLeft01Icon,
   ArrowRight01Icon,
   Target01Icon,
   ArrowUp01Icon,
   Notification01Icon,
   Settings01Icon,
   Cancel01Icon,
-  Notification02Icon,
-  LockIcon
+  Notification02Icon
 } from "hugeicons-react";
 
 // IMPORTANDO OS MÓDULOS ────────────────────────────────────────────────────────
@@ -25,12 +26,6 @@ import ForcaScreen from "./modules/Forca";
 import GlowUpScreen from "./modules/GlowUp";
 import CardioScreen from "./modules/Cardio";
 import AiScreen from "./modules/Ai";
-
-// ─── Supabase client ──────────────────────────────────────────────────────────
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const COLORS = {
@@ -72,77 +67,6 @@ function getPatente(avg) {
 function avgAtributos(attrs) {
   const sum = attrs.reduce((acc, a) => acc + a.value, 0);
   return attrs.length ? Math.round(sum / attrs.length) : 0;
-}
-
-// ─── TELA DE AUTENTICAÇÃO (LOGIN / REGISTO) ───────────────────────────────────
-function AuthScreen() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
-
-  const handleAuth = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrorMsg("");
-
-    try {
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-      }
-    } catch (error) {
-      setErrorMsg(error.message || "Ocorreu um erro. Verifique as suas credenciais.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: COLORS.void, padding: "40px 24px", justifyContent: "center", animation: "slideUpFade 0.4s ease both" }}>
-      <div style={{ textAlign: "center", marginBottom: 48 }}>
-        <div style={{ width: 64, height: 64, borderRadius: 20, background: `linear-gradient(135deg, ${COLORS.acidLime}, ${COLORS.cyanGlow})`, margin: "0 auto 24px", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 8px 32px ${COLORS.acidLime}40` }}>
-          <Dumbbell01Icon size={32} color={COLORS.void} variant="solid" />
-        </div>
-        <h1 style={{ fontSize: 32, fontWeight: 900, color: COLORS.textPrimary, margin: "0 0 8px", letterSpacing: "-0.03em" }}>Treinuu</h1>
-        <p style={{ fontSize: 14, color: COLORS.textSecondary, margin: 0 }}>O seu RPG de evolução pessoal.</p>
-      </div>
-
-      <form onSubmit={handleAuth} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        {errorMsg && (
-          <div style={{ background: `${COLORS.neonRose}15`, border: `1px solid ${COLORS.neonRose}40`, padding: 16, borderRadius: 12, display: "flex", alignItems: "flex-start", gap: 10 }}>
-            <Notification02Icon size={18} color={COLORS.neonRose} variant="solid" style={{ flexShrink: 0, marginTop: 2 }} />
-            <span style={{ color: COLORS.neonRose, fontSize: 13, fontWeight: 700 }}>{errorMsg}</span>
-          </div>
-        )}
-
-        <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: "4px 16px", display: "flex", alignItems: "center", gap: 12, transition: "border 0.2s" }}>
-          <UserIcon size={20} color={COLORS.muted} variant="stroke" />
-          <input type="email" placeholder="O seu email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" style={{ flex: 1, background: "transparent", border: "none", padding: "14px 0", color: COLORS.textPrimary, fontSize: 15, outline: "none" }} />
-        </div>
-
-        <div style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 16, padding: "4px 16px", display: "flex", alignItems: "center", gap: 12, transition: "border 0.2s" }}>
-          <LockIcon size={20} color={COLORS.muted} variant="stroke" />
-          <input type="password" placeholder="Palavra-passe (min 6 carateres)" value={password} onChange={e => setPassword(e.target.value)} required autoComplete={isLogin ? "current-password" : "new-password"} style={{ flex: 1, background: "transparent", border: "none", padding: "14px 0", color: COLORS.textPrimary, fontSize: 15, outline: "none" }} />
-        </div>
-
-        <button type="submit" disabled={loading} style={{ background: COLORS.textPrimary, color: COLORS.void, padding: 18, borderRadius: 16, border: "none", fontSize: 15, fontWeight: 900, cursor: loading ? "not-allowed" : "pointer", marginTop: 8, transition: "transform 0.1s" }}>
-          {loading ? "A processar..." : (isLogin ? "Entrar na Arena" : "Forjar Perfil")}
-        </button>
-      </form>
-
-      <div style={{ textAlign: "center", marginTop: 32 }}>
-        <button type="button" onClick={() => setIsLogin(!isLogin)} style={{ background: "transparent", border: "none", color: COLORS.textSecondary, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-          {isLogin ? "Novo por aqui? " : "Já tem um perfil? "}
-          <span style={{ color: COLORS.acidLime }}>{isLogin ? "Criar conta" : "Fazer login"}</span>
-        </button>
-      </div>
-    </div>
-  );
 }
 
 // ─── Sub-componentes do Dashboard ───────────────────────────────────────────
@@ -259,7 +183,7 @@ function NotificationsScreen({ onBack }) {
 }
 
 // ─── TELA HOME / DASHBOARD ────────────────────────────────────────────────────
-function HomeScreen({ user, onNavigate }) {
+function HomeScreen({ user, onNavigate, onBack }) {
   const [profile, setProfile] = useState({ name: "Carregando...", aestheticScore: 83, streak: 0 });
   const [attributes, setAttributes] = useState(ATTRIBUTES);
   
@@ -318,10 +242,17 @@ function HomeScreen({ user, onNavigate }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 0, animation: "slideUpFade 0.3s ease both" }}>
-      <div style={{ padding: "24px 20px 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div>
-          <p style={{ fontSize: 11, color: COLORS.textSecondary, margin: 0, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 700 }}>Bom dia</p>
-          <h1 style={{ fontSize: 26, fontWeight: 900, color: COLORS.textPrimary, margin: "2px 0 0", letterSpacing: "-0.02em" }}>{profile.name}</h1>
+      <div style={{ padding: "24px 20px 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {onBack && (
+            <button onClick={onBack} aria-label="Voltar ao Applime" style={{ width: 42, height: 42, borderRadius: 14, background: COLORS.surface, border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>
+              <ArrowLeft01Icon size={20} color={COLORS.textPrimary} variant="stroke" />
+            </button>
+          )}
+          <div>
+            <p style={{ fontSize: 11, color: COLORS.textSecondary, margin: 0, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 700 }}>Bom dia</p>
+            <h1 style={{ fontSize: 26, fontWeight: 900, color: COLORS.textPrimary, margin: "2px 0 0", letterSpacing: "-0.02em" }}>{profile.name}</h1>
+          </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <button onClick={() => onNavigate("notifications")} style={{ width: 42, height: 42, borderRadius: 14, background: COLORS.surface, border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Notification01Icon size={20} color={COLORS.textSecondary} variant="solid" /></button>
@@ -377,15 +308,16 @@ function HomeScreen({ user, onNavigate }) {
 }
 
 // ─── APLICAÇÃO PRINCIPAL (APP WRAPPER) ────────────────────────────────────────
-function MainApp({ session }) {
+export default function Treinuu({ onBack, user: propUser }) {
+  const { user: authUser } = useAuth();
+  const user = propUser ?? authUser;
   const [activeTab, setActiveTab] = useState("home");
-  const user = session.user;
 
   function navigate(tab) { setActiveTab(tab); }
 
   function renderContent() {
     switch (activeTab) {
-      case "home": return <HomeScreen user={user} onNavigate={navigate} />;
+      case "home": return <HomeScreen user={user} onNavigate={navigate} onBack={onBack} />;
       case "forca": return <ForcaScreen onBack={() => navigate("home")} />;
       case "cardio": return <CardioScreen onBack={() => navigate("home")} />;
       case "glowup": return <GlowUpScreen onBack={() => navigate("home")} />;
@@ -425,36 +357,4 @@ function MainApp({ session }) {
       </div>
     </>
   );
-}
-
-// ─── RAÍZ DE AUTENTICAÇÃO (O EXPORT DEFAULT) ──────────────────────────────────
-export default function Treinuu() {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  if (loading) return <div style={{ height: "100vh", background: COLORS.void, display: "flex", alignItems: "center", justifyContent: "center", color: COLORS.textSecondary }}>A carregar...</div>;
-
-  if (!session) {
-    return (
-      <>
-        <style>{`@keyframes slideUpFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } } * { box-sizing: border-box; }`}</style>
-        <AuthScreen />
-      </>
-    );
-  }
-
-  return <MainApp key={session.user.id} session={session} />;
 }

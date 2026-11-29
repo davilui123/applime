@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "../../../lib/supabaseClient";
 import {
   ArrowLeft01Icon,
   SparklesIcon,
@@ -13,12 +13,6 @@ import {
   Activity01Icon,
   Settings01Icon
 } from "hugeicons-react";
-
-// ─── Supabase client ──────────────────────────────────────────────────────────
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
 
 const COLORS = {
   void: "#080B14", surface: "#0F1422", elevated: "#1A2035", border: "#232B42",
