@@ -30,6 +30,10 @@ export function useHubSummary(user, refreshKey = 0) {
       streak: 0,
       score: null,
     },
+    dopa: {
+      pendentes: 0,
+      concluidasHoje: 0,
+    },
   });
 
   const carregar = useCallback(async () => {
@@ -48,6 +52,7 @@ export function useHubSummary(user, refreshKey = 0) {
       supabase.from('greena_metas').select('valor_alvo, valor_atual, status').eq('user_id', userId),
       supabase.from('greena_dividas').select('status').eq('user_id', userId),
       supabase.from('treinuu_profiles').select('streak, aesthetic_score').eq('user_id', userId).maybeSingle(),
+      supabase.from('dopa_tarefas').select('concluida, concluida_em').eq('user_id', userId),
     ]);
 
     const val = (i) => (results[i].status === 'fulfilled' ? results[i].value?.data : null);
@@ -75,6 +80,14 @@ export function useHubSummary(user, refreshKey = 0) {
     // Treinuu
     const tPerfil = val(7);
 
+    // Dopa
+    const dTarefas = val(8) || [];
+    const startOfTodayMs = new Date().setHours(0, 0, 0, 0);
+    const dopaPendentes = dTarefas.filter((t) => !t.concluida).length;
+    const dopaConcluidasHoje = dTarefas.filter(
+      (t) => t.concluida && t.concluida_em && new Date(t.concluida_em).getTime() >= startOfTodayMs,
+    ).length;
+
     setSummary({
       intelme: {
         streak: computeRealStreak(iDiarias),
@@ -99,6 +112,10 @@ export function useHubSummary(user, refreshKey = 0) {
       treinuu: {
         streak: tPerfil?.streak || 0,
         score: tPerfil?.aesthetic_score ?? null,
+      },
+      dopa: {
+        pendentes: dopaPendentes,
+        concluidasHoje: dopaConcluidasHoje,
       },
     });
     setLoading(false);

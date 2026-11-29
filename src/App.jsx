@@ -10,6 +10,7 @@ import AuthScreen from './components/AuthScreen';
 import Treinuu from './apps/treinuu';
 import Greena from './apps/greena';
 import IntelMe from './apps/intelme';
+import Dopa from './apps/dopa';
 
 function getUserDisplay(user) {
   const email = user?.email || '';
@@ -50,6 +51,16 @@ function App() {
   const { canInstall, isInstalled, install } = usePwaInstall();
 
   const carouselItems = [
+    {
+      id: 'dopa',
+      icon: '🎰',
+      tag: 'NOVO APP',
+      title: 'Dopa — Roleta de Dopamina',
+      desc: 'Treinuu, IntelMe e IBRead conectados + roleta numérica de micro-tarefas.',
+      bg: 'linear-gradient(135deg, #1E1035 0%, #3B0764 55%, #831843 100%)',
+      dark: true,
+      accent: '#F472B6',
+    },
     {
       id: 'intelme',
       logo: '/logo-intelme.png',
@@ -126,7 +137,7 @@ function App() {
   }
 
   const { fullName, firstName, email, initials } = getUserDisplay(user);
-  const { intelme, greena, treinuu } = summary;
+  const { intelme, greena, treinuu, dopa } = summary;
 
   const pctQ = Math.min(100, Math.round((intelme.qHoje / Math.max(1, intelme.metaQ)) * 100));
   const pctM = Math.min(100, Math.round((intelme.minHoje / Math.max(1, intelme.metaM)) * 100));
@@ -138,6 +149,20 @@ function App() {
   }
 
   const appsList = [
+    {
+      id: 'dopa',
+      label: 'Dopa',
+      icon: '🎰',
+      iconBg: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
+      category: 'Dopamina & Micro-tarefas',
+      desc: 'Roleta numérica de micro-tarefas ligada ao Treinuu, IntelMe e IBRead.',
+      badge: dopa.concluidasHoje > 0
+        ? `${dopa.concluidasHoje} feita${dopa.concluidasHoje > 1 ? 's' : ''} hoje · ${dopa.pendentes} na roleta`
+        : dopa.pendentes > 0
+          ? `${dopa.pendentes} número${dopa.pendentes > 1 ? 's' : ''} na roleta`
+          : 'Gire a roleta de micro-vitórias',
+      badgeColor: '#DB2777',
+    },
     {
       id: 'intelme',
       label: 'IntelMe',
@@ -176,6 +201,7 @@ function App() {
       case 'treinuu': return <Treinuu key={user.id} user={user} onBack={backToHub} />;
       case 'greena': return <Greena key={user.id} user={user} onBack={backToHub} />;
       case 'intelme': return <IntelMe key={user.id} user={user} onBack={backToHub} />;
+      case 'dopa': return <Dopa key={user.id} user={user} onBack={backToHub} onNavigateApp={setCurrentApp} />;
       default: return renderLiveHub();
     }
   };
@@ -450,7 +476,20 @@ function App() {
                     style={{ width: 58, height: 58, borderRadius: 16, objectFit: 'cover', flexShrink: 0, boxShadow: '0 6px 18px rgba(0,0,0,0.12)' }}
                   />
                 ) : (
-                  <div style={{ width: 58, height: 58, borderRadius: 16, background: 'rgba(61,123,128,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', flexShrink: 0 }}>
+                  <div style={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: 16,
+                    background: item.dark
+                      ? 'linear-gradient(135deg, rgba(236,72,153,0.4), rgba(139,92,246,0.4))'
+                      : 'rgba(61,123,128,0.1)',
+                    border: item.dark ? '1px solid rgba(255,255,255,0.22)' : 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.8rem',
+                    flexShrink: 0,
+                  }}>
                     {item.icon}
                   </div>
                 )}
@@ -521,7 +560,18 @@ function App() {
                   style={{ width: '48px', height: '48px', borderRadius: '14px', objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(61,123,128,0.1)' }}
                 />
               ) : (
-                <div style={{ fontSize: '1.55rem', backgroundColor: 'var(--bg-main)', width: '48px', height: '48px', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(61,123,128,0.08)', flexShrink: 0 }}>
+                <div style={{
+                  fontSize: '1.55rem',
+                  background: app.iconBg || 'var(--bg-main)',
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid rgba(61,123,128,0.08)',
+                  flexShrink: 0,
+                }}>
                   {app.icon}
                 </div>
               )}
