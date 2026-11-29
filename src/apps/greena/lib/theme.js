@@ -1,97 +1,98 @@
-// Paleta Greena — baseada nas suas cores
+// Paleta Laranja Moderna do Greena — Limpa, vibrante e focada em organização
+
+export const ORANGE = {
+  primary: '#F97316',       // Laranja vibrante principal
+  primaryDark: '#EA580C',   // Laranja profundo
+  primaryLight: '#FB923C',  // Laranja suave
+  soft: '#FFF7ED',          // Fundo quente sutil
+  softBorder: '#FED7AA',    // Borda quente
+  gradient: 'linear-gradient(135deg, #FB923C 0%, #EA580C 100%)',
+  gradientDark: 'linear-gradient(145deg, #EA580C 0%, #9A3412 100%)',
+
+  bg: '#F8F5F2',
+  surface: '#FFFFFF',
+  border: 'rgba(28, 25, 23, 0.08)',
+  text: '#1C1917',
+  muted: '#78716C',
+  hint: '#A8A29E',
+
+  emerald: '#059669',
+  emeraldSoft: '#ECFDF5',
+  rose: '#DC2626',
+  roseSoft: '#FEF2F2',
+  amber: '#D97706',
+  amberSoft: '#FFFBEB',
+  indigo: '#4F46E5',
+  indigoSoft: '#EEF2FF',
+};
+
+// Compatibilidade caso algum componente antigo ainda importe `greena`
 export const greena = {
-  // Suas cores principais
-  amarelo: '#fdfc30',
-  roxo: '#8052fe',
-  rosa: '#ff797f',
-  azul: '#4151d2',
-  roxoClaro: '#7f51fd',
-  azulClaro: '#e8fafd',
-  roxoEscuro: '#241458',
-
-  // Cores derivadas para compatibilidade
-  verde: '#00c853',
-  verdeEscuro: '#009624',
-  verdeClaro: '#e8fafd',
-  vermelho: '#ff797f',
-  vermelhoClaro: '#ffebee',
-  cinza: '#6b7280',
-  cinzaClaro: '#f3f4f6',
-  branco: '#ffffff',
-  preto: '#111827',
-
-  // Fundos e superfícies
-  bgMain: '#e8fafd',
-  bgSurface: '#ffffff',
-  borderLight: '#d1d5db',
-  textMuted: '#6b7280',
-  textDark: '#241458',
-
-  // Radar (mantido)
-  radarColors: {
-    saude: '#00c853',
-    risco: '#ff797f',
-    liquidez: '#4151d2',
-    liberdade: '#fdfc30',
-    estresse: '#8052fe',
-  },
-
-  // Aliases de compatibilidade — Dashboard/Transacoes/Metas/Dividas/Contas/Missoes
-  // ainda chamam greena.jade, greena.terracotta etc. Mapeados pra nova paleta
-  // pra não quebrar nada: roxo assume o papel de cor primária/interativa (era o
-  // verde antes), verde/vermelho seguem como positivo/negativo, amarelo como XP.
-  jade: '#8052fe',
-  jadeSoft: '#e8fafd',
-  jadeDeep: '#241458',
-  terracotta: '#ff797f',
-  terracottaSoft: '#ffebee',
-  slateBlue: '#4151d2',
-  slateBlueSoft: '#e8fafd',
-  gold: '#fdfc30',
-  goldSoft: '#fffde7',
-  // Positivo/negativo "de verdade" (valores de receita/despesa), separado do
-  // roxo que agora é só a cor de marca/interação:
-  positivo: '#00c853',
-  negativo: '#ff797f',
+  jade: ORANGE.primary,
+  terracota: ORANGE.rose,
+  azul: ORANGE.indigo,
+  ouro: ORANGE.amber,
+  ameixa: ORANGE.primaryDark,
 };
 
-// Formatações
 export function formatBRL(valor) {
-  const n = Number(valor) || 0;
-  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const num = Number(valor) || 0;
+  return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-export function formatPercent(valor, casas = 0) {
-  const n = Number(valor) || 0;
-  return `${n.toFixed(casas)}%`;
+export function currentMonthRef() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
-export function formatDataCurta(data) {
-  if (!data) return '—';
-  const d = new Date(`${data}T00:00:00`);
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+export function shiftMonthRef(mesRef, delta) {
+  const [y, m] = mesRef.split('-').map(Number);
+  const dt = new Date(y, m - 1 + delta, 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-01`;
 }
 
-// Estilos reutilizáveis
+export function formatMonthLabel(mesRef) {
+  const [y, m] = mesRef.split('-').map(Number);
+  const dt = new Date(y, m - 1, 1);
+  const label = dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function monthsUntilDate(dateStr) {
+  if (!dateStr) return null;
+  const now = new Date();
+  const target = new Date(`${dateStr}T00:00:00`);
+  const months = (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
+  return Math.max(1, months);
+}
+
 export const cardStyle = {
-  backgroundColor: '#ffffff',
+  backgroundColor: ORANGE.surface,
   borderRadius: '20px',
-  border: '1px solid #d1d5db',
-  boxShadow: '0 4px 16px rgba(37, 20, 88, 0.08)',
-  padding: '18px',
-  transition: 'all 0.2s ease',
+  padding: '16px',
+  border: `1px solid ${ORANGE.border}`,
+  boxShadow: '0 4px 16px rgba(28, 25, 23, 0.04)',
 };
 
-export const pillButtonStyle = (active, color = '#00c853') => ({
-  padding: '8px 18px',
-  borderRadius: '30px',
-  fontSize: '0.78rem',
-  fontWeight: 700,
-  cursor: 'pointer',
-  border: `2px solid ${active ? color : '#d1d5db'}`,
-  backgroundColor: active ? color : 'transparent',
-  color: active ? '#ffffff' : '#241458',
-  transition: 'all 0.2s ease',
-  boxShadow: active ? `0 4px 12px ${color}44` : 'none',
-  whiteSpace: 'nowrap',
-});
+export const inputStyle = {
+  width: '100%',
+  padding: '11px 13px',
+  borderRadius: '12px',
+  border: '1px solid #E7E5E4',
+  backgroundColor: '#FAFAF9',
+  color: ORANGE.text,
+  fontSize: '0.88rem',
+  outline: 'none',
+  boxSizing: 'border-box',
+  marginBottom: '12px',
+};
+
+export const labelStyle = {
+  display: 'block',
+  fontSize: '0.7rem',
+  fontWeight: 800,
+  color: ORANGE.muted,
+  textTransform: 'uppercase',
+  letterSpacing: '0.5px',
+  marginBottom: '5px',
+};

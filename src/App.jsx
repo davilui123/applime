@@ -110,13 +110,13 @@ function App() {
     {
       id: 'greena',
       label: 'Greena',
-      icon: '💰',
+      icon: '🍊',
       category: 'Finanças',
-      desc: 'Economia, organização financeira e controle de metas.',
+      desc: 'Dia do pagamento, rendas extras, caixinha Viagem 2027 e acordos.',
       badge: greena.metasAtivas > 0
-        ? `${greena.metasAtivas} meta${greena.metasAtivas > 1 ? 's' : ''} · ${greena.metasProgressoPct}%`
-        : 'Organize suas metas',
-      badgeColor: '#1F6F54',
+        ? `${greena.metasAtivas} caixinha${greena.metasAtivas > 1 ? 's' : ''} · ${greena.metasProgressoPct}%`
+        : 'Contas do mês & Caixinhas',
+      badgeColor: '#EA580C',
     },
     {
       id: 'treinuu',
@@ -336,10 +336,10 @@ function App() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'rgba(31,111,84,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Target size={16} color="#1F6F54" />
+            <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: '#FFF7ED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Target size={16} color="#EA580C" />
             </div>
-            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#1F6F54', textTransform: 'uppercase' }}>Greena</span>
+            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#EA580C', textTransform: 'uppercase' }}>Greena</span>
           </div>
           <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--applime-dark-purple)' }}>
             {greena.metasAtivas > 0 ? `${greena.metasProgressoPct}% metas` : 'Finanças'}

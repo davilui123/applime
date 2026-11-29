@@ -1,216 +1,121 @@
-import { useState, useEffect } from 'react';
-import { ArrowLeft, LayoutDashboard, ArrowLeftRight, Target, ShieldAlert, Wallet2, Trophy, User, Flame } from 'lucide-react';
-import '@fontsource/ranchers';
+import { useState } from 'react';
+import { ArrowLeft, CalendarCheck2, PiggyBank, Handshake, PieChart } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useGreenaPlan } from './hooks/useGreenaPlan';
+import { ORANGE } from './lib/theme';
+import PaydayView from './views/PaydayView';
+import CaixinhasView from './views/CaixinhasView';
+import DividasAcordoView from './views/DividasAcordoView';
+import ResumoView from './views/ResumoView';
 
-import Dashboard from './components/Dashboard';
-import Transacoes from './components/Transacoes';
-import Metas from './components/Metas';
-import Dividas from './components/Dividas';
-import Contas from './components/Contas';
-import Missoes from './components/Missoes';
-import Perfil from './components/Perfil';
-import PullToRefresh from './components/PullToRefresh';
-import { useStreak, usePerfil } from './hooks/useGreenaData';
-import { infoDeNivel, avatarDoNivel } from './lib/missionEngine';
-import { greena } from './lib/theme';
-
-const ABAS = [
-  { id: 'dashboard', label: 'Painel', icone: LayoutDashboard, Componente: Dashboard },
-  { id: 'transacoes', label: 'Lançamentos', icone: ArrowLeftRight, Componente: Transacoes },
-  { id: 'metas', label: 'Metas', icone: Target, Componente: Metas },
-  { id: 'dividas', label: 'Dívidas', icone: ShieldAlert, Componente: Dividas },
-  { id: 'missoes', label: 'Missões', icone: Trophy, Componente: Missoes },
-  { id: 'contas', label: 'Contas', icone: Wallet2, Componente: Contas },
-  { id: 'perfil', label: 'Perfil', icone: User, Componente: Perfil },
+const TABS = [
+  { id: 'mes', label: 'Mês', icon: CalendarCheck2 },
+  { id: 'caixinhas', label: 'Caixinhas', icon: PiggyBank },
+  { id: 'dividas', label: 'Dívidas', icon: Handshake },
+  { id: 'resumo', label: 'Resumo', icon: PieChart },
 ];
 
-export default function Greena({ onBack }) {
-  const [abaAtiva, setAbaAtiva] = useState('dashboard');
-  const [refreshKey, setRefreshKey] = useState(0);
-  const AbaAtual = ABAS.find((a) => a.id === abaAtiva)?.Componente || Dashboard;
-  const { perfil } = usePerfil();
-  const { streak, registrarHoje } = useStreak('abertura_diaria');
-
-  useEffect(() => {
-    registrarHoje();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const nivelInfo = perfil ? infoDeNivel(perfil.xp_total) : null;
-  const avatar = nivelInfo ? avatarDoNivel(nivelInfo.nivel) : null;
-
-  // Força o remount da aba atual, o que refaz o fetch de todos os hooks dela —
-  // é o "refresh" real, não só cosmético.
-  function handleRefresh() {
-    return new Promise((resolve) => {
-      setRefreshKey((k) => k + 1);
-      setTimeout(resolve, 500);
-    });
-  }
+export default function Greena({ onBack, user: propUser }) {
+  const { user: authUser } = useAuth();
+  const user = propUser ?? authUser;
+  const plan = useGreenaPlan(user);
+  const [tab, setTab] = useState('mes');
 
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(145deg, #8052fe 0%, #241458 100%)',
-      paddingBottom: '90px',
-      fontFamily: "'Inter', sans-serif",
+      backgroundColor: ORANGE.bg,
+      paddingBottom: 92,
+      color: ORANGE.text,
     }}>
-      <div style={{ maxWidth: '450px', margin: '0 auto', padding: '20px 16px 0' }}>
+      <div style={{ maxWidth: 450, margin: '0 auto', padding: '16px 16px 0' }}>
+        {/* Header Laranja Limpo */}
         <header style={{
-          position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '10px',
-          marginBottom: '18px',
-          backgroundColor: '#FFFFFF',
-          padding: '12px 16px',
-          borderRadius: '28px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          marginBottom: 16, backgroundColor: '#fff', padding: '10px 14px',
+          borderRadius: 20, border: `1px solid ${ORANGE.border}`,
+          boxShadow: '0 4px 14px rgba(28,25,23,0.04)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-            <div
-              onClick={onBack}
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                backgroundColor: '#f3f4f6',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                flexShrink: 0,
-                transition: 'background 0.2s',
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#e5e7eb'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
-            >
-              <ArrowLeft size={20} style={{ color: '#241458' }} />
-            </div>
-
-            <img src="/Greena.png" alt="Greena" style={{ height: '55px', width: 'auto', flexShrink: 0 }} />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-            {streak?.streak_atual > 0 && (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: '3px', backgroundColor: '#fff7e0',
-                padding: '6px 9px', borderRadius: '30px', border: '1px solid #fdfc3055',
-              }}>
-                <Flame size={13} color="#e2b800" />
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#241458' }}>{streak.streak_atual}</span>
-              </div>
-            )}
-            {avatar && (
-              <div
-                onClick={() => setAbaAtiva('missoes')}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Voltar ao Hub"
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  backgroundColor: '#f3f4f6',
-                  padding: '6px 12px 6px 8px',
-                  borderRadius: '30px',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  border: '1px solid #e5e7eb',
+                  width: 36, height: 36, borderRadius: 12, border: 'none',
+                  backgroundColor: ORANGE.soft, color: ORANGE.primaryDark,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
                 }}
               >
-                <span style={{ fontSize: '1.15rem' }}>{avatar.emoji}</span>
-                <span style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  color: '#241458',
-                  letterSpacing: '0.2px',
-                }}>
-                  Nv.{nivelInfo.nivel}
-                </span>
-              </div>
+                <ArrowLeft size={18} />
+              </button>
             )}
+            <div>
+              <div style={{ fontSize: '1.1rem', fontWeight: 900, letterSpacing: '-0.4px', color: ORANGE.primaryDark }}>
+                Greena
+              </div>
+              <div style={{ fontSize: '0.66rem', fontWeight: 700, color: ORANGE.muted }}>
+                Pagamento · Caixinhas · Acordos
+              </div>
+            </div>
           </div>
+
+          <span style={{
+            fontSize: '0.68rem', fontWeight: 800, padding: '5px 10px', borderRadius: 99,
+            background: ORANGE.soft, color: ORANGE.primaryDark, border: `1px solid ${ORANGE.softBorder}`,
+          }}>
+            Organização
+          </span>
         </header>
 
-        <PullToRefresh onRefresh={handleRefresh}>
-          <main
-            key={refreshKey}
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.92)',
-              backdropFilter: 'blur(12px)',
-              borderRadius: '28px',
-              padding: '20px 16px',
-              border: '1px solid rgba(255,255,255,0.30)',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
-            }}
-          >
-            <AbaAtual />
-          </main>
-        </PullToRefresh>
+        {plan.loading ? (
+          <div style={{ padding: '60px 20px', textAlign: 'center', color: ORANGE.muted, fontSize: '0.86rem' }}>
+            Carregando seu planejamento...
+          </div>
+        ) : (
+          <>
+            {tab === 'mes' && <PaydayView plan={plan} />}
+            {tab === 'caixinhas' && <CaixinhasView plan={plan} />}
+            {tab === 'dividas' && <DividasAcordoView plan={plan} />}
+            {tab === 'resumo' && <ResumoView plan={plan} />}
+          </>
+        )}
       </div>
 
-      {/* Navbar com fundo opaco para melhor legibilidade */}
+      {/* Navbar Inferior (4 abas diretas ao ponto) */}
       <nav style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: 'rgba(255,255,255,0.95)',
-        backdropFilter: 'blur(8px)',
-        borderTop: '1px solid #e5e7eb',
-        display: 'flex',
-        justifyContent: 'space-around',
-        padding: '8px 2px calc(8px + env(safe-area-inset-bottom))',
+        position: 'fixed', bottom: 0, left: 0, right: 0,
+        backgroundColor: 'rgba(255, 255, 255, 0.94)',
+        backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
+        borderTop: `1px solid ${ORANGE.border}`,
+        display: 'flex', justifyContent: 'space-around',
+        padding: '10px 8px calc(10px + env(safe-area-inset-bottom))',
         zIndex: 50,
       }}>
-        {ABAS.map((aba) => {
-          const Icone = aba.icone;
-          const ativa = aba.id === abaAtiva;
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
           return (
             <button
-              key={aba.id}
-              onClick={() => setAbaAtiva(aba.id)}
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '4px 6px',
-                color: ativa ? '#8052fe' : '#6b7280',
-                transition: 'color 0.2s, transform 0.1s',
-                position: 'relative',
-                flex: 1,
-                maxWidth: '56px',
-              }}
-              onMouseEnter={(e) => {
-                if (!ativa) e.currentTarget.style.color = '#241458';
-              }}
-              onMouseLeave={(e) => {
-                if (!ativa) e.currentTarget.style.color = '#6b7280';
+                background: 'none', border: 'none', cursor: 'pointer',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                color: active ? ORANGE.primaryDark : ORANGE.muted,
+                padding: '2px 14px', position: 'relative',
               }}
             >
-              {ativa && (
+              {active && (
                 <div style={{
-                  position: 'absolute',
-                  top: '-4px',
-                  width: '5px',
-                  height: '5px',
-                  borderRadius: '50%',
-                  backgroundColor: '#8052fe',
+                  position: 'absolute', top: -6, width: 18, height: 3, borderRadius: 99,
+                  background: ORANGE.gradient,
                 }} />
               )}
-              <Icone size={20} strokeWidth={ativa ? 2.6 : 2} stroke={ativa ? '#8052fe' : 'currentColor'} />
-              <span style={{
-                fontSize: '0.55rem',
-                fontWeight: ativa ? 800 : 600,
-                letterSpacing: '0.1px',
-                textTransform: 'uppercase',
-                marginTop: '2px',
-              }}>
-                {aba.label}
-              </span>
+              <Icon size={20} strokeWidth={active ? 2.5 : 2} />
+              <span style={{ fontSize: '0.64rem', fontWeight: active ? 800 : 600 }}>{t.label}</span>
             </button>
           );
         })}
