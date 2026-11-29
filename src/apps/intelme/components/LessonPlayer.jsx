@@ -10,6 +10,7 @@ import McExercise from './activities/McExercise';
 import OrderSteps from './activities/OrderSteps';
 import SpotError from './activities/SpotError';
 import BucketSort from './activities/BucketSort';
+import AudioQuiz from './activities/AudioQuiz';
 
 export default function LessonPlayer({
   title,
@@ -257,6 +258,9 @@ export default function LessonPlayer({
         )}
         {current.tipo === 'buckets' && (
           <BucketSort key={current.id} data={current.conteudo} onResult={handleActivityResult} />
+        )}
+        {current.tipo === 'audio_quiz' && (
+          <AudioQuiz key={current.id} data={current.conteudo} accent={accent} onResult={handleActivityResult} />
         )}
       </div>
 

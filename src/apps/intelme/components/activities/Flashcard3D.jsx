@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { RotateCw, CheckCircle2, BookmarkPlus, Sparkles } from 'lucide-react';
+import { RotateCw, CheckCircle2, BookmarkPlus, Sparkles, Volume2, Snail } from 'lucide-react';
 import { THEME } from '../../lib/theme';
 import { playFlip, playCorrect } from '../../lib/sound';
+import { speakMandarin } from '../../lib/speech';
 
 export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
   const [flipped, setFlipped] = useState(false);
@@ -57,13 +58,54 @@ export default function Flashcard3D({ data, accent = THEME.indigo, onResult }) {
               justifyContent: 'space-between',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: accent, fontSize: '0.75rem', fontWeight: 700 }}>
-              <Sparkles size={15} />
-              <span>Frente</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: accent, fontSize: '0.75rem', fontWeight: 700 }}>
+                <Sparkles size={15} />
+                <span>Frente</span>
+              </div>
+              {data.audio && (
+                <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    onClick={() => speakMandarin(data.audio, { slow: false })}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      padding: '5px 10px', borderRadius: 99, border: `1px solid ${accent}55`,
+                      background: `${accent}22`, color: THEME.text, fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer',
+                    }}
+                  >
+                    <Volume2 size={13} color={accent} /> Ouvir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakMandarin(data.audio, { slow: true })}
+                    aria-label="Ouvir devagar"
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', padding: '5px 8px', borderRadius: 99,
+                      border: `1px solid ${THEME.borderStrong}`, background: 'rgba(255,255,255,0.05)',
+                      color: THEME.amber, cursor: 'pointer',
+                    }}
+                  >
+                    <Snail size={13} />
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div style={{ fontSize: '1.12rem', fontWeight: 800, color: THEME.text, lineHeight: 1.45, margin: '18px 0' }}>
-              {data.front}
+            <div style={{ margin: '16px 0' }}>
+              {data.hanzi && (
+                <div style={{ fontSize: '1.65rem', fontWeight: 900, color: accent, letterSpacing: '1px', marginBottom: 4 }}>
+                  {data.hanzi}
+                </div>
+              )}
+              {data.pinyin && (
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: THEME.amber, marginBottom: 10 }}>
+                  {data.pinyin}
+                </div>
+              )}
+              <div style={{ fontSize: '1.06rem', fontWeight: 800, color: THEME.text, lineHeight: 1.45 }}>
+                {data.front}
+              </div>
             </div>
 
             <div style={{

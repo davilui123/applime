@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ArrowLeft, Flame, Zap, Trophy, Layers, RotateCcw, ClipboardCheck,
   Check, Lock, Play, Calendar, Shield, Sparkles, BookOpen, Calculator, Cpu,
-  Clock, CheckCircle2, Award, Volume2, VolumeX, Timer,
+  Clock, CheckCircle2, Award, Volume2, VolumeX, Timer, FileText, Globe,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useIntelMeData } from './hooks/useIntelMeData';
@@ -12,6 +12,7 @@ import LessonPlayer from './components/LessonPlayer';
 import LeagueTab from './components/LeagueTab';
 import SimuladoRunner from './components/SimuladoRunner';
 import SpeedSprint from './components/SpeedSprint';
+import DiscursivaTab from './components/DiscursivaTab';
 
 const DISC_ICONS = {
   shield: Shield,
@@ -34,7 +35,8 @@ export default function IntelMe({ onBack, user: propUser }) {
   const {
     loading, erro, concursos, disciplinas, modulos, atividades,
     perfil, progressoModulos, atividadeHoje, streak, srsCards, srsVencidos, simulados,
-    recarregar, registrarAtividade, registrarSRS, concluirModulo, salvarSimulado, atualizarMetas,
+    discursivas, redacoes,
+    recarregar, registrarAtividade, registrarSRS, concluirModulo, salvarSimulado, salvarRedacao, atualizarMetas, selecionarConcurso,
   } = useIntelMeData(user);
 
   const [tab, setTab] = useState('trilhas'); // trilhas | revisao | simulado | liga
@@ -57,11 +59,35 @@ export default function IntelMe({ onBack, user: propUser }) {
     [disciplinas, concursoAtivo]
   );
 
+  const isConcurso = (concursoAtivo?.categoria || 'concurso') === 'concurso';
+
+  const discursivasDoConcurso = useMemo(
+    () => discursivas.filter((d) => d.concurso_id === concursoAtivo?.id),
+    [discursivas, concursoAtivo]
+  );
+
+  const redacoesDoConcurso = useMemo(
+    () => redacoes.filter((r) => r.concurso_id === concursoAtivo?.id),
+    [redacoes, concursoAtivo]
+  );
+
+  const srsVencidosDoCurso = useMemo(
+    () => srsVencidos.filter((c) => c.concurso_id === concursoAtivo?.id),
+    [srsVencidos, concursoAtivo]
+  );
+
   useEffect(() => {
-    if (!selectedDiscId && disciplinasDoConcurso.length > 0) {
+    if (disciplinasDoConcurso.length > 0 && !disciplinasDoConcurso.some((d) => d.id === selectedDiscId)) {
       setSelectedDiscId(disciplinasDoConcurso[0].id);
     }
   }, [disciplinasDoConcurso, selectedDiscId]);
+
+  async function handleSwitchCourse(courseId) {
+    if (courseId === concursoAtivo?.id) return;
+    setSelectedDiscId(null);
+    setTab('trilhas');
+    await selecionarConcurso(courseId);
+  }
 
   const discAtiva = useMemo(
     () => disciplinasDoConcurso.find((d) => d.id === selectedDiscId) || disciplinasDoConcurso[0] || null,
@@ -174,16 +200,16 @@ export default function IntelMe({ onBack, user: propUser }) {
   }
 
   function startReviewSprint() {
-    const dueIds = new Set(srsVencidos.map((c) => c.atividade_id));
+    const dueIds = new Set(srsVencidosDoCurso.map((c) => c.atividade_id));
     let pool = atividades.filter((a) => dueIds.has(a.id));
     if (!pool.length) {
-      // Fallback: revisão rápida de atividades do concurso ativo
+      // Fallback: revisão rápida de atividades do curso ativo
       pool = atividades.filter((a) => a.concurso_id === concursoAtivo?.id).sort(() => Math.random() - 0.5).slice(0, 6);
     }
     if (!pool.length) return;
     setActiveLesson({
       title: dueIds.size > 0 ? 'Sprint de Revisão (SRS)' : 'Revisão Relâmpago',
-      accent: THEME.emerald,
+      accent: concursoAtivo?.cor || THEME.emerald,
       items: pool.slice(0, 8),
       baseXp: 50,
       moduloId: null,
@@ -361,6 +387,39 @@ export default function IntelMe({ onBack, user: propUser }) {
 
         {!loading && !erro && concursoAtivo && (
           <>
+            {/* SELETOR DE CURSOS (COREN ⇄ Mandarim) */}
+            {concursos.length > 1 && (
+              <div style={{
+                display: 'flex', gap: 8, marginBottom: 14,
+                background: 'rgba(255,255,255,0.03)', padding: 4, borderRadius: 16,
+                border: `1px solid ${THEME.border}`,
+              }}>
+                {concursos.map((c) => {
+                  const active = c.id === concursoAtivo.id;
+                  const isIdioma = c.categoria === 'idioma';
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleSwitchCourse(c.id)}
+                      style={{
+                        flex: 1, padding: '9px 10px', borderRadius: 12, cursor: 'pointer',
+                        border: `1px solid ${active ? `${c.cor}66` : 'transparent'}`,
+                        background: active ? `${c.cor}26` : 'transparent',
+                        color: active ? THEME.text : THEME.muted,
+                        fontSize: '0.8rem', fontWeight: 800,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                        transition: 'all 0.18s ease',
+                      }}
+                    >
+                      {isIdioma ? <Globe size={14} color={active ? c.cor : THEME.hint} /> : <Award size={14} color={active ? c.cor : THEME.hint} />}
+                      <span>{c.nome}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* CARD DE OFENSIVA DIÁRIA (5 questões + 5 min) */}
             <div style={{
               background: THEME.surface, backdropFilter: 'blur(16px)',
@@ -407,19 +466,19 @@ export default function IntelMe({ onBack, user: propUser }) {
               </div>
             </div>
 
-            {/* ABA 1: TRILHAS DO CERTAME (COREN) */}
+            {/* ABA 1: TRILHAS DO CURSO */}
             {tab === 'trilhas' && (
               <div style={{ animation: 'intelmeFadeUp 0.25s ease' }}>
-                {/* Card do Certame + % do Edital Zerado */}
+                {/* Card do Curso Ativo + % concluído */}
                 <div style={{
-                  background: `linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(17, 24, 39, 0.85) 75%)`,
-                  border: '1px solid rgba(129, 140, 248, 0.3)',
+                  background: `linear-gradient(135deg, ${concursoAtivo.cor}36 0%, rgba(17, 24, 39, 0.88) 75%)`,
+                  border: `1px solid ${concursoAtivo.cor}55`,
                   borderRadius: 22, padding: '18px 18px 16px', marginBottom: 16,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
                     <div>
-                      <div style={{ fontSize: '0.66rem', fontWeight: 800, color: THEME.indigo, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                        Certame Ativo
+                      <div style={{ fontSize: '0.66rem', fontWeight: 800, color: concursoAtivo.cor, textTransform: 'uppercase', letterSpacing: '1px' }}>
+                        {isConcurso ? 'Certame Ativo' : 'Curso de Idioma'}
                       </div>
                       <h1 style={{ fontSize: '1.45rem', fontWeight: 900, color: THEME.text, letterSpacing: '-0.4px' }}>
                         {concursoAtivo.nome}
@@ -429,7 +488,7 @@ export default function IntelMe({ onBack, user: propUser }) {
                       </div>
                     </div>
 
-                    {diasProva !== null && (
+                    {isConcurso && diasProva !== null ? (
                       <div style={{
                         padding: '7px 11px', borderRadius: 14,
                         background: 'rgba(9, 13, 22, 0.55)', border: `1px solid ${THEME.borderStrong}`,
@@ -440,6 +499,15 @@ export default function IntelMe({ onBack, user: propUser }) {
                           <Calendar size={10} /> para prova
                         </div>
                       </div>
+                    ) : (
+                      <div style={{
+                        padding: '7px 11px', borderRadius: 14,
+                        background: 'rgba(9, 13, 22, 0.55)', border: `1px solid ${THEME.borderStrong}`,
+                        textAlign: 'right',
+                      }}>
+                        <div style={{ fontSize: '0.88rem', fontWeight: 900, color: concursoAtivo.cor }}>{concursoAtivo.orgao}</div>
+                        <div style={{ fontSize: '0.62rem', color: THEME.muted }}>zh-CN</div>
+                      </div>
                     )}
                   </div>
 
@@ -447,12 +515,12 @@ export default function IntelMe({ onBack, user: propUser }) {
                     <div style={{ flex: 1, height: 7, borderRadius: 99, background: 'rgba(255,255,255,0.09)', overflow: 'hidden' }}>
                       <div style={{
                         height: '100%', borderRadius: 99,
-                        background: `linear-gradient(90deg, ${THEME.indigo}, ${THEME.emerald})`,
+                        background: `linear-gradient(90deg, ${concursoAtivo.cor}, ${THEME.emerald})`,
                         width: `${pctEdital}%`, transition: 'width 0.5s ease',
                       }} />
                     </div>
                     <span style={{ fontSize: '0.74rem', fontWeight: 800, color: THEME.emerald }}>
-                      {pctEdital}% do edital
+                      {pctEdital}% {isConcurso ? 'do edital' : 'do curso'}
                     </span>
                   </div>
                 </div>
@@ -595,46 +663,47 @@ export default function IntelMe({ onBack, user: propUser }) {
               </div>
             )}
 
-            {/* ABA 2: REVISÃO ESPAÇADA (SRS) + SPEED SPRINT 45s (MEMRISE) */}
+            {/* ABA 2: REVISÃO ESPAÇADA (SRS) + SWIPE SPRINT 45s (quando houver itens C/E) */}
             {tab === 'revisao' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14, animation: 'intelmeFadeUp 0.25s ease' }}>
-                <div style={{
-                  background: `linear-gradient(145deg, rgba(251, 191, 36, 0.16) 0%, rgba(17, 24, 39, 0.9) 75%)`,
-                  border: '1px solid rgba(251, 191, 36, 0.35)', borderRadius: 22, padding: '20px 18px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                    <div style={{
-                      width: 44, height: 44, borderRadius: 14, background: THEME.amberDim,
-                      border: '1px solid rgba(251,191,36,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      <Timer size={22} color={THEME.amber} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.68rem', fontWeight: 800, color: THEME.amber, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                        Swipe Cards · 45 segundos
+                {quadrixPool.length > 0 && (
+                  <div style={{
+                    background: `linear-gradient(145deg, rgba(251, 191, 36, 0.16) 0%, rgba(17, 24, 39, 0.9) 75%)`,
+                    border: '1px solid rgba(251, 191, 36, 0.35)', borderRadius: 22, padding: '20px 18px',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                      <div style={{
+                        width: 44, height: 44, borderRadius: 14, background: THEME.amberDim,
+                        border: '1px solid rgba(251,191,36,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        <Timer size={22} color={THEME.amber} />
                       </div>
-                      <h2 style={{ fontSize: '1.15rem', fontWeight: 900, color: THEME.text }}>
-                        Swipe Sprint Quadrix
-                      </h2>
+                      <div>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: THEME.amber, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                          Swipe Cards · 45 segundos
+                        </div>
+                        <h2 style={{ fontSize: '1.15rem', fontWeight: 900, color: THEME.text }}>
+                          Swipe Sprint Quadrix
+                        </h2>
+                      </div>
                     </div>
+                    <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.5, marginBottom: 14 }}>
+                      Arraste para <strong>direita (Certo)</strong>, <strong>esquerda (Errado)</strong> ou <strong>cima (Pular)</strong>. Combos de 3 acertos dão <strong>+3s no relógio</strong> e multiplicador até <strong>x3 XP</strong>.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={startSpeedSprint}
+                      style={{
+                        width: '100%', padding: '14px', borderRadius: 15, border: 'none',
+                        background: `linear-gradient(135deg, ${THEME.amber}, #F97316)`,
+                        color: '#090D16', fontSize: '0.92rem', fontWeight: 900, cursor: 'pointer',
+                        boxShadow: '0 8px 24px rgba(251,191,36,0.28)',
+                      }}
+                    >
+                      Começar Swipe Sprint (45s)
+                    </button>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: THEME.textSecondary, lineHeight: 1.5, marginBottom: 14 }}>
-                    Arraste para <strong>direita (Certo)</strong>, <strong>esquerda (Errado)</strong> ou <strong>cima (Pular)</strong>. Combos de 3 acertos dão <strong>+3s no relógio</strong> e multiplicador até <strong>x3 XP</strong>.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={quadrixPool.length === 0}
-                    onClick={startSpeedSprint}
-                    style={{
-                      width: '100%', padding: '14px', borderRadius: 15, border: 'none',
-                      background: `linear-gradient(135deg, ${THEME.amber}, #F97316)`,
-                      color: '#090D16', fontSize: '0.92rem', fontWeight: 900, cursor: 'pointer',
-                      boxShadow: '0 8px 24px rgba(251,191,36,0.28)',
-                    }}
-                  >
-                    Começar Swipe Sprint (45s)
-                  </button>
-                </div>
+                )}
 
                 <div style={{
                   background: THEME.surface, backdropFilter: 'blur(14px)',
@@ -649,10 +718,10 @@ export default function IntelMe({ onBack, user: propUser }) {
                     </div>
                     <div>
                       <div style={{ fontSize: '0.68rem', fontWeight: 700, color: THEME.emerald, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                        Repetição Espaçada (SRS)
+                        Repetição Espaçada (SRS) · {concursoAtivo.nome}
                       </div>
                       <h2 style={{ fontSize: '1.12rem', fontWeight: 900, color: THEME.text }}>
-                        {srsVencidos.length > 0 ? `${srsVencidos.length} cards prontos para revisão` : 'Fila de revisão em dia'}
+                        {srsVencidosDoCurso.length > 0 ? `${srsVencidosDoCurso.length} cards prontos para revisão` : 'Fila de revisão em dia'}
                       </h2>
                     </div>
                   </div>
@@ -670,7 +739,7 @@ export default function IntelMe({ onBack, user: propUser }) {
                       color: '#fff', fontSize: '0.9rem', fontWeight: 800, cursor: 'pointer',
                     }}
                   >
-                    {srsVencidos.length > 0 ? 'Iniciar Revisão SRS' : 'Revisão Relâmpago (6 cards)'}
+                    {srsVencidosDoCurso.length > 0 ? 'Iniciar Revisão SRS' : 'Revisão Relâmpago (6 cards)'}
                   </button>
                 </div>
               </div>
@@ -773,7 +842,17 @@ export default function IntelMe({ onBack, user: propUser }) {
               </div>
             )}
 
-            {/* ABA 4: LIGA SEMANAL (Rookie → Ivy League) */}
+            {/* ABA 4: PROVA DISCURSIVA (Concursos) */}
+            {tab === 'discursiva' && isConcurso && (
+              <DiscursivaTab
+                concurso={concursoAtivo}
+                discursivas={discursivasDoConcurso}
+                redacoes={redacoesDoConcurso}
+                onSaveRedacao={salvarRedacao}
+              />
+            )}
+
+            {/* ABA 5: LIGA SEMANAL (Rookie → Ivy League) */}
             {tab === 'liga' && (
               <LeagueTab
                 perfil={perfil}
@@ -786,22 +865,30 @@ export default function IntelMe({ onBack, user: propUser }) {
         )}
       </div>
 
-      {/* NAVBAR INFERIOR TRANSLÚCIDA */}
+      {/* NAVBAR INFERIOR TRANSLÚCIDA (adaptada por tipo de curso) */}
       <nav style={{
         position: 'fixed', bottom: 0, left: 0, right: 0,
         background: 'rgba(9, 13, 22, 0.86)',
         backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
         borderTop: `1px solid ${THEME.borderStrong}`,
         display: 'flex', justifyContent: 'space-around',
-        padding: '10px 8px calc(10px + env(safe-area-inset-bottom))',
+        padding: '10px 4px calc(10px + env(safe-area-inset-bottom))',
         zIndex: 50,
       }}>
-        {[
-          { id: 'trilhas', label: 'Trilhas', icon: Layers },
-          { id: 'revisao', label: 'Revisão', icon: RotateCcw, badge: srsVencidos.length },
-          { id: 'simulado', label: 'Simulado', icon: ClipboardCheck },
-          { id: 'liga', label: 'Liga', icon: Trophy },
-        ].map((item) => {
+        {(isConcurso
+          ? [
+              { id: 'trilhas', label: 'Trilhas', icon: Layers },
+              { id: 'revisao', label: 'Revisão', icon: RotateCcw, badge: srsVencidosDoCurso.length },
+              { id: 'simulado', label: 'Simulado', icon: ClipboardCheck },
+              { id: 'discursiva', label: 'Discursiva', icon: FileText },
+              { id: 'liga', label: 'Liga', icon: Trophy },
+            ]
+          : [
+              { id: 'trilhas', label: 'Trilhas', icon: Layers },
+              { id: 'revisao', label: 'Revisão', icon: RotateCcw, badge: srsVencidosDoCurso.length },
+              { id: 'liga', label: 'Liga', icon: Trophy },
+            ]
+        ).map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -812,15 +899,15 @@ export default function IntelMe({ onBack, user: propUser }) {
               style={{
                 position: 'relative', background: 'none', border: 'none', cursor: 'pointer',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                color: active ? THEME.indigo : THEME.hint,
-                padding: '2px 12px', transition: 'color 0.15s',
+                color: active ? (concursoAtivo?.cor || THEME.indigo) : THEME.hint,
+                padding: '2px 8px', transition: 'color 0.15s',
               }}
             >
-              <Icon size={20} strokeWidth={active ? 2.5 : 2} />
-              <span style={{ fontSize: '0.64rem', fontWeight: active ? 800 : 600 }}>{item.label}</span>
+              <Icon size={19} strokeWidth={active ? 2.5 : 2} />
+              <span style={{ fontSize: '0.62rem', fontWeight: active ? 800 : 600 }}>{item.label}</span>
               {item.badge > 0 && (
                 <span style={{
-                  position: 'absolute', top: -2, right: 4,
+                  position: 'absolute', top: -2, right: 2,
                   minWidth: 16, height: 16, borderRadius: 99, padding: '0 4px',
                   background: THEME.emeraldSolid, color: '#fff',
                   fontSize: '0.6rem', fontWeight: 800,

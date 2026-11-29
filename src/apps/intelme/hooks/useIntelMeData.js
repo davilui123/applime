@@ -26,6 +26,8 @@ export function useIntelMeData(user) {
   const [atividadesDiarias, setAtividadesDiarias] = useState([]);
   const [srsCards, setSrsCards] = useState([]);
   const [simulados, setSimulados] = useState([]);
+  const [discursivas, setDiscursivas] = useState([]);
+  const [redacoes, setRedacoes] = useState([]);
 
   const carregar = useCallback(async () => {
     if (!userId) {
@@ -46,6 +48,8 @@ export function useIntelMeData(user) {
         resDiarias,
         resSrs,
         resSim,
+        resDiscursivas,
+        resRedacoes,
       ] = await Promise.all([
         supabase.from('intelme_concursos').select('*').eq('ativo', true).order('ordem'),
         supabase.from('intelme_disciplinas').select('*').order('ordem'),
@@ -56,6 +60,8 @@ export function useIntelMeData(user) {
         supabase.from('intelme_atividade_diaria').select('*').eq('user_id', userId).order('data', { ascending: false }).limit(60),
         supabase.from('intelme_srs_cards').select('*').eq('user_id', userId),
         supabase.from('intelme_simulados').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(15),
+        supabase.from('intelme_discursivas').select('*').order('ordem'),
+        supabase.from('intelme_redacoes').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(20),
       ]);
 
       if (resConcursos.error) throw resConcursos.error;
@@ -69,6 +75,8 @@ export function useIntelMeData(user) {
       setAtividadesDiarias(resDiarias.data || []);
       setSrsCards(resSrs.data || []);
       setSimulados(resSim.data || []);
+      setDiscursivas(resDiscursivas.data || []);
+      setRedacoes(resRedacoes.data || []);
 
       const semanaAtual = getWeekStartIso();
       let p = resPerfil.data;
@@ -289,6 +297,37 @@ export function useIntelMeData(user) {
     if (atualizado) setPerfil(atualizado);
   }, [userId]);
 
+  const salvarRedacao = useCallback(async ({
+    discursivaId, concursoId, texto, linhasEstimadas, notaCac, notaOt, notaDlp, notaFinal, modoCorrecao, feedback, segundos = 120,
+  }) => {
+    if (!userId) return;
+    const { data: salvo } = await supabase
+      .from('intelme_redacoes')
+      .insert([{
+        user_id: userId,
+        discursiva_id: discursivaId,
+        concurso_id: concursoId,
+        texto,
+        linhas_estimadas: linhasEstimadas,
+        nota_cac: notaCac,
+        nota_ot: notaOt,
+        nota_dlp: notaDlp,
+        nota_final: notaFinal,
+        modo_correcao: modoCorrecao,
+        feedback,
+      }])
+      .select()
+      .single();
+    if (salvo) setRedacoes((prev) => [salvo, ...prev]);
+
+    await registrarAtividade({
+      questoes: 3,
+      certas: notaFinal >= 50 ? 3 : 1,
+      segundos,
+      xp: notaFinal >= 50 ? 90 : 50,
+    });
+  }, [userId, registrarAtividade]);
+
   const atividadeHoje = useMemo(() => {
     const hoje = todayIso();
     return atividadesDiarias.find((a) => a.data === hoje) || {
@@ -323,11 +362,14 @@ export function useIntelMeData(user) {
     srsCards,
     srsVencidos,
     simulados,
+    discursivas,
+    redacoes,
     recarregar: carregar,
     registrarAtividade,
     registrarSRS,
     concluirModulo,
     salvarSimulado,
+    salvarRedacao,
     atualizarMetas,
     selecionarConcurso,
   };
