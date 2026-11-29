@@ -61,6 +61,11 @@ export default function AuthScreen() {
       }}>
         {/* Marca */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+          <img
+            src="/logo-applime.png"
+            alt="Applime"
+            style={{ width: 64, height: 64, borderRadius: 18, marginBottom: 10, boxShadow: '0 8px 24px rgba(39,10,51,0.14)' }}
+          />
           <h1 style={{
             color: 'var(--applime-dark-purple)',
             fontSize: '2rem',

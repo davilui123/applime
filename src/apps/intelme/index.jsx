@@ -305,6 +305,11 @@ export default function IntelMe({ onBack, user: propUser }) {
                 <ArrowLeft size={18} />
               </button>
             )}
+            <img
+              src="/logo-intelme.png"
+              alt="IntelMe"
+              style={{ width: 36, height: 36, borderRadius: 11, objectFit: 'cover', border: '1px solid rgba(56,189,248,0.28)' }}
+            />
             <div>
               <div style={{ fontSize: '1.05rem', fontWeight: 900, letterSpacing: '-0.3px', color: THEME.text }}>
                 IntelMe

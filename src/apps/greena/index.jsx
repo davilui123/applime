@@ -51,6 +51,11 @@ export default function Greena({ onBack, user: propUser }) {
                 <ArrowLeft size={18} />
               </button>
             )}
+            <img
+              src="/logo-greena.png"
+              alt="Greena"
+              style={{ width: 38, height: 38, borderRadius: 11, objectFit: 'cover', border: `1px solid ${ORANGE.softBorder}` }}
+            />
             <div>
               <div style={{ fontSize: '1.1rem', fontWeight: 900, letterSpacing: '-0.4px', color: ORANGE.primaryDark }}>
                 Greena

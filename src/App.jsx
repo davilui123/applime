@@ -44,9 +44,51 @@ function App() {
   const [hubRefreshKey, setHubRefreshKey] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [dismissPwaBanner, setDismissPwaBanner] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
 
   const { loading: loadingSummary, summary } = useHubSummary(user, hubRefreshKey);
   const { canInstall, isInstalled, install } = usePwaInstall();
+
+  const carouselItems = [
+    {
+      id: 'intelme',
+      logo: '/logo-intelme.png',
+      tag: 'EM DESTAQUE',
+      title: 'IntelMe — Zere seu edital',
+      desc: 'COREN (Quadrix), Mandarim HSK 1 com áudio, Swipe Sprint e Discursiva com IA.',
+      bg: 'linear-gradient(135deg, #0C1B33 0%, #172554 100%)',
+      dark: true,
+      accent: '#38BDF8',
+    },
+    {
+      id: 'greena',
+      logo: '/logo-greena.png',
+      tag: 'NOVO VISUAL',
+      title: 'Greena — Dia do pagamento',
+      desc: 'Abata contas em tempo real, acompanhe rendas extras, Viagem 2027 e acordos.',
+      bg: 'linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)',
+      dark: false,
+      accent: '#EA580C',
+    },
+    {
+      id: 'treinuu',
+      icon: '🏐',
+      tag: 'SAÚDE & ESPORTE',
+      title: 'Treinuu — Evolução física',
+      desc: 'Calistenia, corrida e recuperação focadas para o seu desempenho.',
+      bg: 'linear-gradient(135deg, #E6ECEB 0%, #FFFFFF 100%)',
+      dark: false,
+      accent: '#3D7B80',
+    },
+  ];
+
+  useEffect(() => {
+    if (!session || currentApp !== 'hub') return;
+    const timer = setInterval(() => {
+      setCarouselIndex((prev) => (prev + 1) % carouselItems.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [session, currentApp, carouselItems.length]);
 
   useEffect(() => {
     if (!session) {
@@ -99,7 +141,7 @@ function App() {
     {
       id: 'intelme',
       label: 'IntelMe',
-      icon: '🎯',
+      logo: '/logo-intelme.png',
       category: 'Concursos & Idiomas',
       desc: 'COREN (Quadrix), Mandarim HSK 1, revisão espaçada e discursiva.',
       badge: intelme.metaBatida
@@ -110,7 +152,7 @@ function App() {
     {
       id: 'greena',
       label: 'Greena',
-      icon: '🍊',
+      logo: '/logo-greena.png',
       category: 'Finanças',
       desc: 'Dia do pagamento, rendas extras, caixinha Viagem 2027 e acordos.',
       badge: greena.metasAtivas > 0
@@ -377,6 +419,77 @@ function App() {
         </div>
       </div>
 
+      {/* CARROSSEL APPLIME STORE */}
+      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: '22px', width: '100%', marginBottom: '10px' }}>
+        <div style={{
+          display: 'flex',
+          transition: 'transform 0.45s cubic-bezier(0.4, 0, 0.2, 1)',
+          transform: `translateX(-${carouselIndex * 100}%)`,
+          width: '100%',
+        }}>
+          {carouselItems.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => setCurrentApp(item.id)}
+              style={{ width: '100%', flexBasis: '100%', flexShrink: 0, cursor: 'pointer', boxSizing: 'border-box' }}
+            >
+              <div style={{
+                background: item.bg,
+                padding: '18px 20px',
+                border: item.dark ? '1px solid rgba(56,189,248,0.22)' : '1px solid var(--border-light)',
+                minHeight: '132px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '14px',
+                boxSizing: 'border-box',
+              }}>
+                {item.logo ? (
+                  <img
+                    src={item.logo}
+                    alt={item.title}
+                    style={{ width: 58, height: 58, borderRadius: 16, objectFit: 'cover', flexShrink: 0, boxShadow: '0 6px 18px rgba(0,0,0,0.12)' }}
+                  />
+                ) : (
+                  <div style={{ width: 58, height: 58, borderRadius: 16, background: 'rgba(61,123,128,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', flexShrink: 0 }}>
+                    {item.icon}
+                  </div>
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ fontSize: '0.62rem', fontWeight: 800, color: item.accent, letterSpacing: '1px', display: 'block', marginBottom: 3 }}>
+                    {item.tag}
+                  </span>
+                  <h3 style={{ color: item.dark ? '#F8FAFC' : 'var(--applime-dark-purple)', fontSize: '1.05rem', fontWeight: 800, marginBottom: 4, lineHeight: 1.25 }}>
+                    {item.title}
+                  </h3>
+                  <p style={{ color: item.dark ? '#CBD5E1' : 'var(--text-muted)', fontSize: '0.75rem', lineHeight: 1.38 }}>
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* DOTS DO CARROSSEL */}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginBottom: '20px' }}>
+        {carouselItems.map((_, i) => (
+          <div
+            key={i}
+            onClick={() => setCarouselIndex(i)}
+            style={{
+              width: carouselIndex === i ? '18px' : '6px',
+              height: '6px',
+              borderRadius: '3px',
+              backgroundColor: 'var(--applime-ocean)',
+              opacity: carouselIndex === i ? 1 : 0.25,
+              transition: 'all 0.25s ease',
+              cursor: 'pointer',
+            }}
+          />
+        ))}
+      </div>
+
       <h3 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.02rem', marginBottom: '12px', fontWeight: 800, letterSpacing: '-0.2px' }}>
         Seus Aplicativos
       </h3>
@@ -401,9 +514,17 @@ function App() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '1.55rem', backgroundColor: 'var(--bg-main)', width: '48px', height: '48px', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(61,123,128,0.08)', flexShrink: 0 }}>
-                {app.icon}
-              </div>
+              {app.logo ? (
+                <img
+                  src={app.logo}
+                  alt={app.label}
+                  style={{ width: '48px', height: '48px', borderRadius: '14px', objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(61,123,128,0.1)' }}
+                />
+              ) : (
+                <div style={{ fontSize: '1.55rem', backgroundColor: 'var(--bg-main)', width: '48px', height: '48px', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(61,123,128,0.08)', flexShrink: 0 }}>
+                  {app.icon}
+                </div>
+              )}
               <div style={{ textAlign: 'left', minWidth: 0 }}>
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.62rem', display: 'block', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                   {app.category}
@@ -451,9 +572,12 @@ function App() {
       {currentApp === 'hub' && (
         <div style={{ maxWidth: '450px', margin: '0 auto', padding: '18px 16px 0' }}>
           <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <h1 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.6rem', fontWeight: 900, letterSpacing: '-0.8px' }}>
-              applime<span style={{ color: 'var(--applime-sage)', fontWeight: 400 }}>store</span>
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+              <img src="/logo-applime.png" alt="Applime" style={{ width: '34px', height: '34px', borderRadius: '10px', objectFit: 'cover' }} />
+              <h1 style={{ color: 'var(--applime-dark-purple)', fontSize: '1.55rem', fontWeight: 900, letterSpacing: '-0.8px' }}>
+                applime<span style={{ color: 'var(--applime-sage)', fontWeight: 400 }}>store</span>
+              </h1>
+            </div>
             <div
               onClick={() => setIsDrawerOpen(true)}
               title={email}
