@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import {
   ArrowLeft, Plane, Plus, Calendar, MapPin, Map, Receipt,
   PiggyBank, Trash2, CheckCircle2, Circle, FileText, Users,
-  ArrowRight, Sparkles, X, ExternalLink,
+  ArrowRight, Sparkles, X, ExternalLink, Globe2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useInterGoData, computeSettlements } from './hooks/useInterGoData';
@@ -10,8 +10,10 @@ import {
   IG, INTERGO_CSS, CATEGORY_META, DESTINATION_TEMPLATES,
   formatBRL, monthsUntil, daysUntilDate,
 } from './lib/theme';
+import { COUNTRY_BRIEFINGS, getCountryBriefing } from './lib/countryBriefings';
 import TripMapView from './components/TripMapView';
 import ImportReservationModal from './components/ImportReservationModal';
+import CountryBriefingCard from './components/CountryBriefingCard';
 
 export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
   const { user: authUser } = useAuth();
@@ -36,6 +38,7 @@ export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
   } = useInterGoData(user);
 
   const [selectedTripId, setSelectedTripId] = useState(null);
+  const [previewTemplate, setPreviewTemplate] = useState(null);
   const [tripTab, setTripTab] = useState('roteiro');
   const [selectedDay, setSelectedDay] = useState(1);
 
@@ -108,6 +111,7 @@ export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
       viajantes: ['Eu'],
     }, tpl.itens);
     if (created) {
+      setPreviewTemplate(null);
       setSelectedTripId(created.id);
       setSelectedDay(1);
       setTripTab('roteiro');
@@ -244,12 +248,13 @@ export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
             </div>
           )}
 
-          {/* 4 ABAS DA VIAGEM */}
+          {/* 5 ABAS DA VIAGEM (INCLUINDO GUIA / BRIEFING DO PAÍS) */}
           <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5,
+            display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4,
             padding: 4, borderRadius: 15, backgroundColor: '#FFF', border: `1px solid ${IG.border}`, marginBottom: 14,
           }}>
             {[
+              { id: 'guia', label: 'Guia', Icon: Globe2 },
               { id: 'roteiro', label: 'Roteiro', Icon: Calendar },
               { id: 'mapa', label: 'Mapa', Icon: Map },
               { id: 'gastos', label: 'Gastos', Icon: Receipt },
@@ -262,19 +267,24 @@ export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
                   type="button"
                   onClick={() => setTripTab(id)}
                   style={{
-                    padding: '8px 4px', borderRadius: 11, border: 'none', cursor: 'pointer',
+                    padding: '8px 2px', borderRadius: 11, border: 'none', cursor: 'pointer',
                     background: active ? (id === 'greena' ? IG.orange : IG.blue) : 'transparent',
                     color: active ? '#FFF' : IG.muted,
-                    fontSize: '0.72rem', fontWeight: 800,
+                    fontSize: '0.68rem', fontWeight: 800,
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
                   }}
                 >
-                  <Icon size={15} />
+                  <Icon size={14} />
                   {label}
                 </button>
               );
             })}
           </div>
+
+          {/* ─── ABA 0: BRIEFING / GUIA DO PAÍS ─── */}
+          {tripTab === 'guia' && (
+            <CountryBriefingCard briefing={getCountryBriefing(activeTrip.pais)} />
+          )}
 
           {/* ─── ABA 1: ROTEIRO DIA A DIA ─── */}
           {tripTab === 'roteiro' && (
@@ -691,6 +701,43 @@ export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
     );
   }
 
+  // ==================== TELA DE BRIEFING DO PAÍS-META (ANTES DE CRIAR) ====================
+  if (previewTemplate) {
+    const briefing = COUNTRY_BRIEFINGS[previewTemplate.id] || getCountryBriefing(previewTemplate.pais);
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: IG.bg, color: IG.text, paddingBottom: 48 }}>
+        <style>{INTERGO_CSS}</style>
+        <header style={{ background: IG.headerBg, color: '#FFF', padding: '14px 16px' }}>
+          <div style={{ maxWidth: 450, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => setPreviewTemplate(null)}
+              style={{
+                width: 34, height: 34, borderRadius: 11, border: '1px solid rgba(255,255,255,0.28)',
+                background: 'rgba(255,255,255,0.14)', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+              }}
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <div>
+              <h1 style={{ fontSize: '1.08rem', fontWeight: 900, margin: 0 }}>Briefing · {previewTemplate.pais}</h1>
+              <span style={{ fontSize: '0.66rem', color: 'rgba(255,255,255,0.85)' }}>
+                {previewTemplate.duracao_dias} dias · Orçamento base {formatBRL(previewTemplate.orcamento_estimado)}
+              </span>
+            </div>
+          </div>
+        </header>
+        <div style={{ maxWidth: 450, margin: '14px auto 0', padding: '0 16px' }}>
+          <CountryBriefingCard
+            briefing={briefing}
+            onCreateTrip={() => handleCreateFromTemplate(previewTemplate)}
+            createLabel={`Criar viagem ${previewTemplate.titulo} (${previewTemplate.itens.length} pontos no mapa)`}
+          />
+        </div>
+      </div>
+    );
+  }
+
   // ==================== TELA INICIAL: LISTA DE VIAGENS + PAÍSES-META ====================
   return (
     <div style={{ minHeight: '100vh', backgroundColor: IG.bg, color: IG.text, paddingBottom: 48 }}>
@@ -769,34 +816,54 @@ export default function InterGo({ user: propUser, onBack, onNavigateApp }) {
           </form>
         )}
 
-        {/* PAÍSES-META PRONTOS: TAILÂNDIA, CHINA E BOLÍVIA */}
+        {/* PAÍSES-META PRONTOS COM FOTO & BRIEFING: TAILÂNDIA, CHINA E BOLÍVIA */}
         <section style={{
           backgroundColor: '#FFF', borderRadius: 22, padding: '15px', marginBottom: 16,
           border: `1px solid ${IG.border}`, boxShadow: '0 8px 24px rgba(15,23,42,0.05)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-            <Sparkles size={15} color={IG.blue} />
-            <span style={{ fontSize: '0.84rem', fontWeight: 900, color: IG.text }}>Seus Países-Meta (1 clique)</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={15} color={IG.blue} />
+              <span style={{ fontSize: '0.84rem', fontWeight: 900, color: IG.text }}>Países-Meta · Briefing</span>
+            </div>
+            <span style={{ fontSize: '0.66rem', color: IG.muted, fontWeight: 700 }}>Toque para explorar</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-            {DESTINATION_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                onClick={() => handleCreateFromTemplate(tpl)}
-                style={{
-                  padding: '12px 8px', borderRadius: 16, cursor: 'pointer', textAlign: 'center',
-                  border: `1px solid ${IG.border}`, backgroundColor: IG.surfaceSoft,
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                }}
-              >
-                <span style={{ fontSize: '1.65rem' }}>{tpl.emoji}</span>
-                <span style={{ fontSize: '0.78rem', fontWeight: 900, color: IG.text }}>{tpl.pais}</span>
-                <span style={{ fontSize: '0.64rem', color: IG.blueDark, fontWeight: 800 }}>
-                  {tpl.duracao_dias}d · {formatBRL(tpl.orcamento_estimado)}
-                </span>
-              </button>
-            ))}
+            {DESTINATION_TEMPLATES.map((tpl) => {
+              const brief = COUNTRY_BRIEFINGS[tpl.id];
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => setPreviewTemplate(tpl)}
+                  style={{
+                    padding: 0, borderRadius: 16, cursor: 'pointer', textAlign: 'left',
+                    border: `1px solid ${IG.border}`, backgroundColor: '#FFF', overflow: 'hidden',
+                    display: 'flex', flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ position: 'relative', width: '100%', height: 68 }}>
+                    <img
+                      src={brief?.image}
+                      alt={tpl.pais}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    />
+                    <span style={{
+                      position: 'absolute', top: 5, right: 6, fontSize: '1.05rem',
+                      filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.5))',
+                    }}>
+                      {tpl.emoji}
+                    </span>
+                  </div>
+                  <div style={{ padding: '7px 8px 8px' }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 900, color: IG.text }}>{tpl.pais}</div>
+                    <div style={{ fontSize: '0.62rem', color: IG.blueDark, fontWeight: 800, marginTop: 1 }}>
+                      {tpl.duracao_dias}d · Guia
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
