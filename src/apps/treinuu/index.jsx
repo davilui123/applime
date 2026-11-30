@@ -59,12 +59,22 @@ export default function Treinuu({ user: propUser, onBack }) {
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
     sevenDaysAgo.setHours(0, 0, 0, 0);
 
-    const [profRes, mapRes, histRes, careRes] = await Promise.allSettled([
+    const [profRes, mapRes, histRes, careRes, waterRes] = await Promise.allSettled([
       supabase.from('treinuu_profiles').select('streak').eq('user_id', userId).maybeSingle(),
       supabase.from('treinuu_muscle_map').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('treinuu_strength_history').select('id, exercise_name, sets_completed, duration_seconds, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(12),
       supabase.from('treinuu_glowup_checklist').select('habit_id, done, updated_at').eq('user_id', userId),
+      supabase.from('treinuu_daily_care').select('water_ml, water_goal_ml').eq('user_id', userId).eq('data', hoje).maybeSingle(),
     ]);
+
+    const cloudWater = waterRes.status === 'fulfilled' ? waterRes.value?.data : null;
+    if (cloudWater) {
+      setWaterMl(cloudWater.water_ml || 0);
+      setWaterGoal(cloudWater.water_goal_ml || 2500);
+      localStorage.setItem(`treinuu_water_${userId}`, String(cloudWater.water_ml || 0));
+      localStorage.setItem(`treinuu_water_goal_${userId}`, String(cloudWater.water_goal_ml || 2500));
+      localStorage.setItem(`treinuu_water_date_${userId}`, hoje);
+    }
 
     const prof = profRes.status === 'fulfilled' ? profRes.value?.data : null;
     setStreak(prof?.streak || 0);
@@ -104,6 +114,10 @@ export default function Treinuu({ user: propUser, onBack }) {
     playWaterDrop();
     localStorage.setItem(`treinuu_water_${userId}`, String(next));
     localStorage.setItem(`treinuu_water_date_${userId}`, hoje);
+    supabase.from('treinuu_daily_care').upsert(
+      { user_id: userId, data: hoje, water_ml: next, water_goal_ml: waterGoal, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,data' },
+    ).then(() => {}).catch(() => {});
   }
 
   const waterPct = Math.min(100, Math.round((waterMl / Math.max(1, waterGoal)) * 100));

@@ -62,13 +62,14 @@ export default function CuidadosView({ user, onDataUpdated }) {
       if (savedAg) setAgenda(JSON.parse(savedAg));
     } catch { /* noop */ }
 
-    // 3. Skincare no Supabase (reset automático à meia-noite)
+    // 3. Skincare + Água na nuvem (Supabase com fallback local)
     async function loadCare() {
-      const { data } = await supabase
-        .from('treinuu_glowup_checklist')
-        .select('habit_id, done, updated_at')
-        .eq('user_id', userId);
+      const [careRes, waterRes] = await Promise.allSettled([
+        supabase.from('treinuu_glowup_checklist').select('habit_id, done, updated_at').eq('user_id', userId),
+        supabase.from('treinuu_daily_care').select('water_ml, water_goal_ml').eq('user_id', userId).eq('data', hoje).maybeSingle(),
+      ]);
 
+      const data = careRes.status === 'fulfilled' ? careRes.value?.data : null;
       const todayStr = new Date().toDateString();
       const map = {};
       (data || []).forEach((row) => {
@@ -77,6 +78,15 @@ export default function CuidadosView({ user, onDataUpdated }) {
         }
       });
       setDoneIds(map);
+
+      const cloudWater = waterRes.status === 'fulfilled' ? waterRes.value?.data : null;
+      if (cloudWater) {
+        setWaterMl(cloudWater.water_ml || 0);
+        setWaterGoal(cloudWater.water_goal_ml || 2500);
+        localStorage.setItem(`treinuu_water_${userId}`, String(cloudWater.water_ml || 0));
+        localStorage.setItem(`treinuu_water_goal_${userId}`, String(cloudWater.water_goal_ml || 2500));
+        localStorage.setItem(`treinuu_water_date_${userId}`, hoje);
+      }
 
       // Verifica se já registrou sono hoje
       const startToday = new Date();
@@ -95,6 +105,16 @@ export default function CuidadosView({ user, onDataUpdated }) {
     loadCare();
   }, [userId, hoje]);
 
+  async function syncWaterCloud(ml, goal) {
+    if (!userId) return;
+    try {
+      await supabase.from('treinuu_daily_care').upsert(
+        { user_id: userId, data: hoje, water_ml: ml, water_goal_ml: goal, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id,data' },
+      );
+    } catch { /* fallback local já salvo */ }
+  }
+
   function updateWater(delta) {
     if (!userId) return;
     const next = Math.max(0, Math.min(6000, waterMl + delta));
@@ -102,6 +122,7 @@ export default function CuidadosView({ user, onDataUpdated }) {
     if (delta > 0) playWaterDrop();
     localStorage.setItem(`treinuu_water_${userId}`, String(next));
     localStorage.setItem(`treinuu_water_date_${userId}`, hoje);
+    syncWaterCloud(next, waterGoal);
     onDataUpdated?.();
   }
 
@@ -109,6 +130,7 @@ export default function CuidadosView({ user, onDataUpdated }) {
     setWaterGoal(goal);
     setEditingGoal(false);
     if (userId) localStorage.setItem(`treinuu_water_goal_${userId}`, String(goal));
+    syncWaterCloud(waterMl, goal);
     onDataUpdated?.();
   }
 

@@ -11,6 +11,7 @@ import Treinuu from './apps/treinuu';
 import Greena from './apps/greena';
 import IntelMe from './apps/intelme';
 import Dopa from './apps/dopa';
+import InterGo from './apps/intergo';
 
 function getUserDisplay(user) {
   const email = user?.email || '';
@@ -51,6 +52,16 @@ function App() {
   const { canInstall, isInstalled, install } = usePwaInstall();
 
   const carouselItems = [
+    {
+      id: 'intergo',
+      icon: '✈️',
+      tag: 'NOVO APP',
+      title: 'InterGo — Roteiros & Viagens',
+      desc: 'Tailândia, China e Bolívia com mapa interativo, divisão de gastos e caixinha no Greena.',
+      bg: 'linear-gradient(135deg, #0369A1 0%, #0284C7 60%, #0EA5E9 100%)',
+      dark: true,
+      accent: '#BAE6FD',
+    },
     {
       id: 'dopa',
       logo: '/logo-dopa.png',
@@ -150,6 +161,16 @@ function App() {
 
   const appsList = [
     {
+      id: 'intergo',
+      label: 'InterGo',
+      icon: '✈️',
+      iconBg: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
+      category: 'Viagens & Roteiros',
+      desc: 'Tailândia, China e Bolívia · Mapa interativo, reservas, gastos e caixinha Greena.',
+      badge: 'Conectado ao Greena',
+      badgeColor: '#0284C7',
+    },
+    {
       id: 'dopa',
       label: 'Dopa',
       logo: '/logo-dopa.png',
@@ -201,6 +222,7 @@ function App() {
       case 'greena': return <Greena key={user.id} user={user} onBack={backToHub} />;
       case 'intelme': return <IntelMe key={user.id} user={user} onBack={backToHub} />;
       case 'dopa': return <Dopa key={user.id} user={user} onBack={backToHub} onNavigateApp={setCurrentApp} />;
+      case 'intergo': return <InterGo key={user.id} user={user} onBack={backToHub} onNavigateApp={setCurrentApp} />;
       default: return renderLiveHub();
     }
   };
