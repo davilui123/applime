@@ -1,360 +1,443 @@
-import { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabaseClient";
-import { useAuth } from "../../context/AuthContext";
-
-// IMPORTANDO OS ÍCONES DA HUGEICONS (APENAS OS TESTADOS E SEGUROS!) ──────────
+import { useState, useEffect, useCallback } from 'react';
 import {
-  Dumbbell01Icon,
-  Activity01Icon,
-  SparklesIcon,
-  BotIcon,
-  UserIcon,
-  FireIcon,
-  Moon02Icon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Target01Icon,
-  ArrowUp01Icon,
-  Notification01Icon,
-  Settings01Icon,
-  Cancel01Icon,
-  Notification02Icon
-} from "hugeicons-react";
+  ArrowLeft, Dumbbell, Wind, Droplets, LayoutGrid, Flame,
+  ChevronRight, Sparkles, CheckCircle2, Plus, History,
+} from 'lucide-react';
+import { supabase } from '../../lib/supabaseClient';
+import { useAuth } from '../../context/AuthContext';
+import { TR, TREINUU_CSS, todayIso, playWaterDrop } from './lib/theme';
+import { SKINCARE_DEFAULT } from './lib/exercisesData';
+import CalisteniaView from './modules/CalisteniaView';
+import AlongamentoView from './modules/AlongamentoView';
+import CuidadosView from './modules/CuidadosView';
 
-// IMPORTANDO OS MÓDULOS ────────────────────────────────────────────────────────
-import ForcaScreen from "./modules/Forca";
-import GlowUpScreen from "./modules/GlowUp";
-import CardioScreen from "./modules/Cardio";
-import AiScreen from "./modules/Ai";
-
-// ─── Design tokens ────────────────────────────────────────────────────────────
-const COLORS = {
-  void: "#080B14", surface: "#0F1422", elevated: "#1A2035", border: "#232B42",
-  muted: "#3A4460", textPrimary: "#F0F4FF", textSecondary: "#8B95B8",
-  acidLime: "#C8FF57", neonRose: "#FF5E8A", electricViolet: "#7B7FFF",
-  cyanGlow: "#00E5FF", amberWarm: "#FFB830",
-};
-
-const ATTRIBUTES = [
-  { key: "forca", label: "Força", icon: Dumbbell01Icon, value: 0, color: COLORS.acidLime },
-  { key: "cardio", label: "Cardio", icon: Activity01Icon, value: 0, color: COLORS.neonRose },
-  { key: "sono", label: "Sono", icon: Moon02Icon, value: 0, color: COLORS.electricViolet },
-  { key: "aparencia", label: "Aparência", icon: SparklesIcon, value: 0, color: COLORS.cyanGlow },
-  { key: "consistencia", label: "Consistência", icon: FireIcon, value: 0, color: COLORS.amberWarm },
+const NAV_TABS = [
+  { id: 'home', label: 'Início', Icon: LayoutGrid },
+  { id: 'calistenia', label: 'Calistenia', Icon: Dumbbell },
+  { id: 'alongar', label: 'Alongar', Icon: Wind },
+  { id: 'cuidados', label: 'Cuidados', Icon: Droplets },
 ];
 
-const NAV_ITEMS = [
-  { key: "home", label: "Perfil", icon: UserIcon },
-  { key: "forca", label: "Força", icon: Dumbbell01Icon },
-  { key: "cardio", label: "Cardio", icon: Activity01Icon },
-  { key: "glowup", label: "Glow Up", icon: SparklesIcon },
-  { key: "ai", label: "IA", icon: BotIcon },
-];
+const WEEK_LABELS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-const PATENTE_TIERS = [
-  { label: "Iniciante", min: 0, icon: "🥉" },
-  { label: "Disciplinado", min: 30, icon: "🥈" },
-  { label: "Atleta", min: 50, icon: "🥇" },
-  { label: "Guerreiro", min: 70, icon: "💎" },
-  { label: "Mestre", min: 85, icon: "👑" },
-  { label: "Elite", min: 95, icon: "🏆" },
-];
-
-function getPatente(avg) {
-  return [...PATENTE_TIERS].reverse().find((t) => avg >= t.min) ?? PATENTE_TIERS[0];
+function getPatente(forcaAvg) {
+  if (forcaAvg >= 85) return 'Elite';
+  if (forcaAvg >= 65) return 'Guerreiro';
+  if (forcaAvg >= 45) return 'Atleta';
+  if (forcaAvg >= 25) return 'Disciplinado';
+  return 'Iniciante';
 }
 
-function avgAtributos(attrs) {
-  const sum = attrs.reduce((acc, a) => acc + a.value, 0);
-  return attrs.length ? Math.round(sum / attrs.length) : 0;
-}
+export default function Treinuu({ user: propUser, onBack }) {
+  const { user: authUser } = useAuth();
+  const user = propUser || authUser;
+  const userId = user?.id;
 
-// ─── Sub-componentes do Dashboard ───────────────────────────────────────────
-function CharacterRings({ attributes }) {
-  const size = 230; const cx = size / 2; const cy = size / 2; const strokeWidth = 7; const gap = 8; 
-  return (
-    <div style={{ position: "relative", width: size, height: size, margin: "0 auto" }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block" }}>
-        {attributes.map((attr, i) => {
-          const ringIndex = attributes.length - 1 - i; 
-          const radius = cx - strokeWidth / 2 - ringIndex * (strokeWidth + gap);
-          const circumference = 2 * Math.PI * radius;
-          const fill = (attr.value / 100) * circumference;
-          return (
-            <g key={attr.key}>
-              <circle cx={cx} cy={cy} r={radius} fill="none" stroke={COLORS.border} strokeWidth={strokeWidth} strokeLinecap="round" />
-              <circle cx={cx} cy={cy} r={radius} fill="none" stroke={attr.color} strokeWidth={strokeWidth} strokeLinecap="round" strokeDasharray={`${fill} ${circumference - fill}`} strokeDashoffset={circumference * 0.25} style={{ transition: "stroke-dasharray 1.2s cubic-bezier(0.4,0,0.2,1)", transformOrigin: "center", transform: "rotate(-90deg)" }} />
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
+  const [tab, setTab] = useState('home');
+  const [refreshTick, setRefreshTick] = useState(0);
 
-function RingsLegend({ attributes }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "10px 18px", padding: "0 16px" }}>
-      {attributes.map((attr) => {
-        const Icon = attr.icon;
-        return (
-          <div key={attr.key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <Icon size={14} color={attr.color} variant="solid" />
-            <span style={{ fontSize: 12, color: attr.color, fontWeight: 800 }}>{attr.label}</span>
-            <span style={{ fontSize: 12, color: COLORS.textSecondary, fontWeight: 600 }}>{attr.value}%</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+  // Dados do Dashboard
+  const [streak, setStreak] = useState(0);
+  const [forcaAvg, setForcaAvg] = useState(15);
+  const [waterMl, setWaterMl] = useState(0);
+  const [waterGoal, setWaterGoal] = useState(2500);
+  const [skincareDone, setSkincareDone] = useState(0);
+  const [recentHistory, setRecentHistory] = useState([]);
+  const [activeWeekDays, setActiveWeekDays] = useState(new Set());
 
-function AttributeBar({ attr, delay = 0 }) {
-  const Icon = attr.icon;
-  const [animated, setAnimated] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setAnimated(true), delay + 200); return () => clearTimeout(t); }, [delay]);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", alignItems: "center", justifycontent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: 10, background: `${attr.color}15`, border: `1px solid ${attr.color}30`, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon size={18} color={attr.color} variant="solid" /></div>
-          <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary }}>{attr.label}</span>
-        </div>
-        <span style={{ fontSize: 14, fontWeight: 800, color: attr.color }}>{attr.value}</span>
-      </div>
-      <div style={{ height: 6, borderRadius: 99, background: COLORS.border, overflow: "hidden" }}>
-        <div style={{ height: "100%", borderRadius: 99, background: `linear-gradient(90deg, ${attr.color}80, ${attr.color})`, width: animated ? `${attr.value}%` : "0%", transition: `width 1.1s cubic-bezier(0.4,0,0.2,1) ${delay}ms` }} />
-      </div>
-    </div>
-  );
-}
+  const loadSummary = useCallback(async () => {
+    if (!userId) return;
+    const hoje = todayIso();
 
-function ModuleCard({ icon: Icon, label, subtitle, color, onClick }) {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <button onClick={onClick} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} style={{ background: hovered ? COLORS.elevated : COLORS.surface, border: `1px solid ${hovered ? color + "50" : COLORS.border}`, borderRadius: 18, padding: "18px", display: "flex", alignItems: "center", gap: 16, width: "100%", cursor: "pointer", transition: "all 0.2s ease", textAlign: "left" }}>
-      <div style={{ width: 48, height: 48, borderRadius: 14, background: `${color}15`, border: `1px solid ${color}30`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon size={24} color={color} variant="solid" /></div>
-      <div style={{ flex: 1 }}><div style={{ fontSize: 15, fontWeight: 800, color: COLORS.textPrimary }}>{label}</div><div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4, lineHeight: 1.4 }}>{subtitle}</div></div>
-      <ArrowRight01Icon size={18} color={COLORS.muted} variant="stroke" />
-    </button>
-  );
-}
+    // Água local do dia
+    const goal = Number(localStorage.getItem(`treinuu_water_goal_${userId}`)) || 2500;
+    setWaterGoal(goal);
+    const wDate = localStorage.getItem(`treinuu_water_date_${userId}`);
+    setWaterMl(wDate === hoje ? (Number(localStorage.getItem(`treinuu_water_${userId}`)) || 0) : 0);
 
-function MissionCard({ icon, label, target, done, onClick }) {
-  return (
-    <div onClick={onClick} style={{ background: done ? `${COLORS.acidLime}0A` : COLORS.surface, border: `1px solid ${done ? COLORS.acidLime + "30" : COLORS.border}`, borderRadius: 14, padding: "14px 16px", display: "flex", alignItems: "center", gap: 14, cursor: "pointer", transition: "all 0.2s" }}>
-      <span style={{ fontSize: 20 }}>{icon}</span>
-      <div style={{ flex: 1 }}><div style={{ fontSize: 13, fontWeight: 700, color: done ? COLORS.acidLime : COLORS.textPrimary, transition: "color 0.2s" }}>{label}</div><div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>{target}</div></div>
-      <div style={{ width: 22, height: 22, borderRadius: "50%", background: done ? COLORS.acidLime : COLORS.border, border: `1px solid ${done ? COLORS.acidLime : COLORS.muted}`, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>{done && <span style={{ fontSize: 12, color: COLORS.void, fontWeight: 900 }}>✓</span>}</div>
-    </div>
-  );
-}
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
 
-function SettingsScreen({ onBack }) {
-  const handleLogout = async () => { await supabase.auth.signOut(); };
-  return (
-    <div style={{ padding: "24px 20px", animation: "slideUpFade 0.2s ease both" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
-        <h2 style={{ fontSize: 24, fontWeight: 900, color: COLORS.textPrimary, margin: 0 }}>Configurações</h2>
-        <button onClick={onBack} style={{ width: 40, height: 40, borderRadius: "50%", background: COLORS.surface, border: "none", color: COLORS.textSecondary, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Cancel01Icon size={20} variant="stroke" /></button>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ padding: "18px", background: COLORS.surface, borderRadius: 16, fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, border: `1px solid ${COLORS.border}`, cursor: "pointer" }}>Conta</div>
-        <div style={{ padding: "18px", background: COLORS.surface, borderRadius: 16, fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, border: `1px solid ${COLORS.border}`, cursor: "pointer" }}>Preferências de Treino</div>
-        <div onClick={handleLogout} style={{ padding: "18px", background: COLORS.surface, borderRadius: 16, fontSize: 15, fontWeight: 700, color: COLORS.neonRose, border: `1px solid ${COLORS.border}`, cursor: "pointer" }}>Sair (Logout)</div>
-      </div>
-    </div>
-  );
-}
+    const [profRes, mapRes, histRes, careRes] = await Promise.allSettled([
+      supabase.from('treinuu_profiles').select('streak').eq('user_id', userId).maybeSingle(),
+      supabase.from('treinuu_muscle_map').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('treinuu_strength_history').select('id, exercise_name, sets_completed, duration_seconds, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(12),
+      supabase.from('treinuu_glowup_checklist').select('habit_id, done, updated_at').eq('user_id', userId),
+    ]);
 
-function NotificationsScreen({ onBack }) {
-  return (
-    <div style={{ padding: "24px 20px", animation: "slideUpFade 0.2s ease both" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
-        <h2 style={{ fontSize: 24, fontWeight: 900, color: COLORS.textPrimary, margin: 0 }}>Notificações</h2>
-        <button onClick={onBack} style={{ width: 40, height: 40, borderRadius: "50%", background: COLORS.surface, border: "none", color: COLORS.textSecondary, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Cancel01Icon size={20} variant="stroke" /></button>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 60, opacity: 0.5 }}>
-        <Notification02Icon size={48} color={COLORS.muted} variant="stroke" />
-        <p style={{ fontSize: 14, color: COLORS.textSecondary }}>Nenhuma notificação nova.</p>
-      </div>
-    </div>
-  );
-}
+    const prof = profRes.status === 'fulfilled' ? profRes.value?.data : null;
+    setStreak(prof?.streak || 0);
 
-// ─── TELA HOME / DASHBOARD ────────────────────────────────────────────────────
-function HomeScreen({ user, onNavigate, onBack }) {
-  const [profile, setProfile] = useState({ name: "Carregando...", aestheticScore: 83, streak: 0 });
-  const [attributes, setAttributes] = useState(ATTRIBUTES);
-  
-  const [missions, setMissions] = useState([
-    { id: 1, icon: "🏃", label: "Corrida leve", target: "2 km hoje", done: false },
-    { id: 2, icon: "💧", label: "Hidratação", target: "2L de água", done: false },
-    { id: 3, icon: "😴", label: "Sono reparador", target: "8h de sono", done: false },
-  ]);
+    const mMap = mapRes.status === 'fulfilled' ? mapRes.value?.data : null;
+    if (mMap) {
+      const avg = Math.round(
+        ((mMap.peito || 0) + (mMap.costas || 0) + (mMap.core || 0) + (mMap.ombros || 0) + (mMap.bracos || 0) + (mMap.pernas || 0)) / 6,
+      );
+      setForcaAvg(avg || 15);
+    }
+
+    const hist = (histRes.status === 'fulfilled' ? histRes.value?.data : null) || [];
+    setRecentHistory(hist.slice(0, 4));
+    const daysSet = new Set();
+    hist.forEach((h) => {
+      const d = new Date(h.created_at);
+      if (d >= sevenDaysAgo) daysSet.add(d.getDay());
+    });
+    setActiveWeekDays(daysSet);
+
+    const care = (careRes.status === 'fulfilled' ? careRes.value?.data : null) || [];
+    const todayStr = new Date().toDateString();
+    const countCare = care.filter((c) => c.done && new Date(c.updated_at).toDateString() === todayStr).length;
+    setSkincareDone(countCare);
+  }, [userId]);
 
   useEffect(() => {
-    async function loadDashboardData() {
-      if (!user) return;
-      
-      // 1. Carrega os dados do Perfil real
-      let { data: prof } = await supabase.from("treinuu_profiles").select("*").eq("user_id", user.id).single();
-      if (!prof) {
-        const defaultName = user.email.split('@')[0];
-        const newProf = { user_id: user.id, name: defaultName, aesthetic_score: 83, streak: 0 };
-        await supabase.from("treinuu_profiles").insert(newProf);
-        prof = newProf;
-      }
-      setProfile({ name: prof.name, aestheticScore: prof.aesthetic_score, streak: prof.streak });
+    loadSummary();
+  }, [loadSummary, refreshTick]);
 
-      // 2. Carrega o Mapa Muscular & Sono e calcula os anéis dinamicamente
-      let { data: mMap } = await supabase.from("treinuu_muscle_map").select("*").eq("user_id", user.id).single();
-      if (mMap) {
-        setAttributes(prev => prev.map(attr => {
-          if (attr.key === "sono") {
-            return { ...attr, value: mMap.sono ?? 20 };
-          }
-          if (attr.key === "forca") {
-            // Média real dos músculos da árvore de calistenia
-            const mediaForca = Math.round(((mMap.peito || 0) + (mMap.costas || 0) + (mMap.core || 0) + (mMap.ombros || 0) + (mMap.bracos || 0)) / 5);
-            return { ...attr, value: mediaForca || 15 };
-          }
-          if (attr.key === "aparencia") {
-            return { ...attr, value: prof.aesthetic_score ?? 83 };
-          }
-          if (attr.key === "consistencia") {
-            return { ...attr, value: Math.min(100, (prof.streak || 0) * 5) };
-          }
-          return { ...attr, value: mMap[attr.key] !== undefined ? mMap[attr.key] : 15 }; 
-        }));
-      }
-    }
-    loadDashboardData();
-  }, [user]);
-
-  const avg = avgAtributos(attributes);
-  const patente = getPatente(avg);
-  const completedMissions = missions.filter(m => m.done).length;
-
-  const toggleMission = (id) => {
-    setMissions(prev => prev.map(m => m.id === id ? { ...m, done: !m.done } : m));
-  };
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 0, animation: "slideUpFade 0.3s ease both" }}>
-      <div style={{ padding: "24px 20px 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {onBack && (
-            <button onClick={onBack} aria-label="Voltar ao Applime" style={{ width: 42, height: 42, borderRadius: 14, background: COLORS.surface, border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>
-              <ArrowLeft01Icon size={20} color={COLORS.textPrimary} variant="stroke" />
-            </button>
-          )}
-          <div>
-            <p style={{ fontSize: 11, color: COLORS.textSecondary, margin: 0, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 700 }}>Bom dia</p>
-            <h1 style={{ fontSize: 26, fontWeight: 900, color: COLORS.textPrimary, margin: "2px 0 0", letterSpacing: "-0.02em" }}>{profile.name}</h1>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={() => onNavigate("notifications")} style={{ width: 42, height: 42, borderRadius: 14, background: COLORS.surface, border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Notification01Icon size={20} color={COLORS.textSecondary} variant="solid" /></button>
-          <button onClick={() => onNavigate("settings")} style={{ width: 42, height: 42, borderRadius: 14, background: COLORS.surface, border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Settings01Icon size={20} color={COLORS.textSecondary} variant="solid" /></button>
-        </div>
-      </div>
-
-      <div style={{ padding: "16px 20px 16px" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: `${COLORS.amberWarm}15`, border: `1px solid ${COLORS.amberWarm}30`, borderRadius: 99, padding: "6px 14px" }}>
-          <span style={{ fontSize: 16 }}>{patente.icon}</span><span style={{ fontSize: 13, fontWeight: 800, color: COLORS.amberWarm, letterSpacing: "0.04em" }}>{patente.label}</span><span style={{ fontSize: 12, color: COLORS.textSecondary, fontWeight: 600 }}>· Nível {avg}</span>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 24, margin: "10px 20px 24px" }}>
-        <div style={{ textAlign: "center" }}>
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.15em", textTransform: "uppercase", color: COLORS.cyanGlow, display: "block", marginBottom: 6 }}>Score Estético</span>
-          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 2 }}>
-            <span style={{ fontSize: 56, fontWeight: 900, lineHeight: 1, color: COLORS.textPrimary }}>{profile.aestheticScore}</span><span style={{ fontSize: 16, color: COLORS.textSecondary, fontWeight: 800 }}>/100</span>
-          </div>
-        </div>
-        <div style={{ paddingBottom: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(255,184,48,0.12)", borderRadius: 99, padding: "6px 14px", border: `1px solid rgba(255,184,48,0.2)` }}><FireIcon size={16} color={COLORS.amberWarm} variant="solid" /><span style={{ fontSize: 13, fontWeight: 800, color: COLORS.amberWarm }}>{profile.streak} dias</span></div>
-        </div>
-      </div>
-
-      <div style={{ padding: "0px 20px 16px" }}><CharacterRings attributes={attributes} /></div>
-      <div style={{ padding: "0 20px 32px" }}><RingsLegend attributes={attributes} /></div>
-
-      <div style={{ margin: "0 20px", background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 24, padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><span style={{ fontSize: 14, fontWeight: 800, color: COLORS.textPrimary }}>Atributos</span><span style={{ fontSize: 12, fontWeight: 700, color: COLORS.textSecondary, background: COLORS.elevated, padding: "4px 10px", borderRadius: 8 }}>Média {avg}</span></div>
-        {attributes.map((attr, i) => <AttributeBar key={attr.key} attr={attr} delay={i * 100} />)}
-      </div>
-
-      <div style={{ padding: "32px 20px 0" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}><span style={{ fontSize: 14, fontWeight: 800, color: COLORS.textPrimary }}>Módulos de Evolução</span></div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <ModuleCard icon={Dumbbell01Icon} label="Força & Progressão" subtitle="Calistenia · Árvore de Progressão" color={COLORS.acidLime} onClick={() => onNavigate("forca")} />
-          <ModuleCard icon={Activity01Icon} label="Cardio & GPS" subtitle="Corrida · Intervalado" color={COLORS.neonRose} onClick={() => onNavigate("cardio")} />
-          <ModuleCard icon={SparklesIcon} label="Glow Up & Estética" subtitle="Checklist · Fotos de Evolução" color={COLORS.cyanGlow} onClick={() => onNavigate("glowup")} />
-          <ModuleCard icon={BotIcon} label="IA Personal Trainer" subtitle="Chat adaptativo" color={COLORS.electricViolet} onClick={() => onNavigate("ai")} />
-        </div>
-      </div>
-
-      <div style={{ padding: "32px 20px 0" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}><Target01Icon size={18} color={COLORS.acidLime} variant="solid" /><span style={{ fontSize: 14, fontWeight: 800, color: COLORS.textPrimary }}>Missões do dia</span></div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {missions.map((m) => <MissionCard key={m.id} {...m} onClick={() => toggleMission(m.id)} />)}
-        </div>
-      </div>
-      <div style={{ height: 110 }} />
-    </div>
-  );
-}
-
-// ─── APLICAÇÃO PRINCIPAL (APP WRAPPER) ────────────────────────────────────────
-export default function Treinuu({ onBack, user: propUser }) {
-  const { user: authUser } = useAuth();
-  const user = propUser ?? authUser;
-  const [activeTab, setActiveTab] = useState("home");
-
-  function navigate(tab) { setActiveTab(tab); }
-
-  function renderContent() {
-    switch (activeTab) {
-      case "home": return <HomeScreen user={user} onNavigate={navigate} onBack={onBack} />;
-      case "forca": return <ForcaScreen onBack={() => navigate("home")} />;
-      case "cardio": return <CardioScreen onBack={() => navigate("home")} />;
-      case "glowup": return <GlowUpScreen onBack={() => navigate("home")} />;
-      case "ai": return <AiScreen onBack={() => navigate("home")} />;
-      case "notifications": return <NotificationsScreen onBack={() => navigate("home")} />;
-      case "settings": return <SettingsScreen onBack={() => navigate("home")} />;
-      default: return null;
-    }
+  function quickAddWater(amount) {
+    if (!userId) return;
+    const hoje = todayIso();
+    const next = Math.min(6000, waterMl + amount);
+    setWaterMl(next);
+    playWaterDrop();
+    localStorage.setItem(`treinuu_water_${userId}`, String(next));
+    localStorage.setItem(`treinuu_water_date_${userId}`, hoje);
   }
 
-  const isNavTab = NAV_ITEMS.some(item => item.key === activeTab);
+  const waterPct = Math.min(100, Math.round((waterMl / Math.max(1, waterGoal)) * 100));
+  const todayDow = new Date().getDay();
+  const patente = getPatente(forcaAvg);
 
   return (
-    <>
-      <style>{`@keyframes slideUpFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } } * { box-sizing: border-box; } button { appearance: none; } ::-webkit-scrollbar { width: 0; }`}</style>
-      <div style={{ position: "fixed", inset: 0, background: COLORS.void, fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif", color: COLORS.textPrimary, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        <div key={activeTab} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch" }}>
-          {renderContent()}
+    <div style={{
+      minHeight: '100vh',
+      background: TR.bgGradient,
+      backgroundColor: TR.bg,
+      color: TR.text,
+      paddingBottom: 92,
+    }}>
+      <style>{TREINUU_CSS}</style>
+
+      {/* TOPBAR METÁLICA */}
+      <header style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        backdropFilter: 'blur(18px)',
+        backgroundColor: 'rgba(9, 9, 12, 0.84)',
+        borderBottom: `1px solid ${TR.border}`,
+      }}>
+        <div style={{
+          maxWidth: 450,
+          margin: '0 auto',
+          padding: '12px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Voltar ao Hub"
+              style={{
+                width: 34, height: 34, borderRadius: 11,
+                border: `1px solid ${TR.borderMetal}`, background: TR.elevated,
+                color: TR.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+              }}
+            >
+              <ArrowLeft size={16} />
+            </button>
+
+            <img
+              src="/logo-treinuu.png"
+              alt="Treinuu"
+              style={{
+                width: 34, height: 34, borderRadius: 10, objectFit: 'cover',
+                border: `1px solid ${TR.redBright}66`,
+              }}
+            />
+
+            <div>
+              <h1 style={{ fontSize: '1.08rem', fontWeight: 900, letterSpacing: '-0.3px', lineHeight: 1.05, margin: 0 }}>
+                Treinuu
+              </h1>
+              <span style={{ fontSize: '0.62rem', color: TR.steel, fontWeight: 700, letterSpacing: '0.4px' }}>
+                {tab === 'home' ? 'CALISTENIA & CUIDADOS' : tab === 'calistenia' ? 'PROGRESSÃO DE FORÇA' : tab === 'alongar' ? 'ALONGAMENTO GUIADO' : 'ÁGUA, SKINCARE & SONO'}
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{
+              padding: '5px 10px', borderRadius: 99,
+              background: TR.redSoft, border: `1px solid ${TR.redBright}55`,
+              color: '#FCA5A5', fontSize: '0.72rem', fontWeight: 900,
+              display: 'inline-flex', alignItems: 'center', gap: 4,
+            }}>
+              <Flame size={13} color={TR.redBright} /> {streak}d
+            </span>
+          </div>
         </div>
+      </header>
 
-        {isNavTab && (
-          <nav style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: `${COLORS.surface}E6`, backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderTop: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "space-around", padding: "12px 0 max(12px, env(safe-area-inset-bottom))", zIndex: 100 }}>
-            {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
-              const active = activeTab === key;
-              const accentMap = { home: COLORS.textPrimary, forca: COLORS.acidLime, cardio: COLORS.neonRose, glowup: COLORS.cyanGlow, ai: COLORS.electricViolet };
-              const accent = accentMap[key];
+      {/* CONTEÚDO */}
+      <div style={{ maxWidth: 450, margin: '0 auto', padding: '16px 16px 0' }}>
+        {tab === 'home' && (
+          <div style={{ animation: 'trFadeUp 0.25s ease', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* HERO METÁLICO — STATUS + SEMANA */}
+            <section style={{
+              background: TR.surfaceMetal,
+              border: `1px solid ${TR.borderMetal}`,
+              borderRadius: 22,
+              padding: '16px',
+              boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45)',
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div>
+                  <span style={{
+                    fontSize: '0.64rem', fontWeight: 800, color: '#FCA5A5',
+                    background: TR.redSoft, padding: '3px 9px', borderRadius: 99, letterSpacing: '0.6px', textTransform: 'uppercase',
+                  }}>
+                    Patente · {patente}
+                  </span>
+                  <div style={{ fontSize: '1.12rem', fontWeight: 900, color: TR.text, marginTop: 6 }}>
+                    Força Geral: <span style={{ color: TR.redBright }}>{forcaAvg}%</span>
+                  </div>
+                </div>
 
-              return (
-                <button key={key} onClick={() => navigate(key)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "4px 14px", background: "transparent", border: "none", cursor: "pointer" }}>
-                  <Icon size={24} color={active ? accent : COLORS.muted} variant={active ? "solid" : "stroke"} />
-                  <span style={{ fontSize: 11, fontWeight: active ? 800 : 600, color: active ? accent : COLORS.muted }}>{label}</span>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.7rem', color: TR.steel, fontWeight: 700 }}>Skincare hoje</div>
+                  <div style={{ fontSize: '1rem', fontWeight: 900, color: skincareDone === SKINCARE_DEFAULT.length ? TR.emerald : TR.silver }}>
+                    {skincareDone}/{SKINCARE_DEFAULT.length}
+                  </div>
+                </div>
+              </div>
+
+              {/* 7 Dias da Semana */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
+                {WEEK_LABELS.map((lbl, idx) => {
+                  const active = activeWeekDays.has(idx);
+                  const isToday = idx === todayDow;
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        padding: '8px 0',
+                        borderRadius: 11,
+                        textAlign: 'center',
+                        background: active ? TR.redSoft : '#0B0C10',
+                        border: `1px solid ${isToday ? TR.redBright : active ? TR.redBright + '55' : TR.border}`,
+                      }}
+                    >
+                      <div style={{ fontSize: '0.64rem', fontWeight: 800, color: isToday ? '#FFF' : TR.muted }}>{lbl}</div>
+                      <div style={{
+                        width: 7, height: 7, borderRadius: '50%', margin: '5px auto 0',
+                        backgroundColor: active ? TR.redBright : '#27272A',
+                        boxShadow: active ? '0 0 8px #EF4444' : 'none',
+                      }} />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* WIDGET RÁPIDO DE ÁGUA (FUNCIONA TODO DIA, MESMO SEM TREINO) */}
+            <section style={{
+              background: 'linear-gradient(145deg, rgba(56,189,248,0.12) 0%, #121318 70%)',
+              border: `1px solid ${waterPct >= 100 ? TR.emerald : 'rgba(56,189,248,0.32)'}`,
+              borderRadius: 20,
+              padding: '14px 16px',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <div onClick={() => setTab('cuidados')} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                  <Droplets size={18} color={TR.water} />
+                  <div>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 900, color: TR.text }}>
+                      Água de hoje · {(waterMl / 1000).toFixed(2)}L
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: TR.steel }}>
+                      Meta {(waterGoal / 1000).toFixed(1)}L ({waterPct}%)
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    onClick={() => quickAddWater(250)}
+                    style={{
+                      padding: '7px 10px', borderRadius: 10, border: '1px solid rgba(56,189,248,0.4)',
+                      background: 'rgba(56,189,248,0.16)', color: '#E0F2FE', fontSize: '0.72rem', fontWeight: 900, cursor: 'pointer',
+                      display: 'inline-flex', alignItems: 'center', gap: 3,
+                    }}
+                  >
+                    <Plus size={12} /> 250ml
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => quickAddWater(500)}
+                    style={{
+                      padding: '7px 10px', borderRadius: 10, border: '1px solid rgba(56,189,248,0.4)',
+                      background: 'rgba(56,189,248,0.22)', color: '#FFF', fontSize: '0.72rem', fontWeight: 900, cursor: 'pointer',
+                    }}
+                  >
+                    +500
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ height: 6, borderRadius: 99, background: '#1E2430', overflow: 'hidden' }}>
+                <div style={{
+                  height: '100%', width: `${waterPct}%`, borderRadius: 99,
+                  background: waterPct >= 100 ? TR.emerald : TR.water,
+                  transition: 'width 0.35s ease',
+                }} />
+              </div>
+            </section>
+
+            {/* MÓDULOS PRINCIPAIS */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[
+                {
+                  id: 'calistenia',
+                  title: 'Calistenia',
+                  sub: 'Empurrar, Puxar, Core e Pernas · Veja o movimento antes de iniciar',
+                  Icon: Dumbbell,
+                  accent: TR.redBright,
+                },
+                {
+                  id: 'alongar',
+                  title: 'Alongamento Guiado',
+                  sub: 'Rotinas de 3 a 5 min com timer e postura ilustrada',
+                  Icon: Wind,
+                  accent: TR.silver,
+                },
+                {
+                  id: 'cuidados',
+                  title: 'Cuidados Pessoais',
+                  sub: `Skincare (${skincareDone}/${SKINCARE_DEFAULT.length}), Água, Sono e Cabelo/Barba`,
+                  Icon: Sparkles,
+                  accent: TR.water,
+                },
+              ].map(({ id, title, sub, Icon, accent }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  style={{
+                    width: '100%', textAlign: 'left', cursor: 'pointer',
+                    background: TR.surface, border: `1px solid ${TR.border}`,
+                    borderRadius: 18, padding: '14px 15px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{
+                      width: 42, height: 42, borderRadius: 13, background: '#1C1E26',
+                      border: `1px solid ${accent}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                    }}>
+                      <Icon size={20} color={accent} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.92rem', fontWeight: 900, color: TR.text }}>{title}</div>
+                      <div style={{ fontSize: '0.72rem', color: TR.steel, marginTop: 2, lineHeight: 1.35 }}>{sub}</div>
+                    </div>
+                  </div>
+                  <ChevronRight size={17} color={TR.muted} />
                 </button>
-              );
-            })}
-          </nav>
+              ))}
+            </div>
+
+            {/* HISTÓRICO RECENTE */}
+            {recentHistory.length > 0 && (
+              <section style={{
+                background: TR.surface, border: `1px solid ${TR.border}`,
+                borderRadius: 18, padding: '14px',
+              }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 800, color: TR.steel, textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                  <History size={13} color={TR.redBright} /> Últimas atividades
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  {recentHistory.map((h) => (
+                    <div key={h.id} style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      padding: '8px 10px', borderRadius: 11, background: '#0B0C10', border: `1px solid ${TR.border}`,
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                        <CheckCircle2 size={14} color={TR.redBright} style={{ flexShrink: 0 }} />
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: TR.silver, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {h.exercise_name}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.68rem', color: TR.muted, fontWeight: 700, flexShrink: 0 }}>
+                        {new Date(h.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === 'calistenia' && (
+          <CalisteniaView user={user} onDataUpdated={() => setRefreshTick((t) => t + 1)} />
+        )}
+
+        {tab === 'alongar' && (
+          <AlongamentoView user={user} onDataUpdated={() => setRefreshTick((t) => t + 1)} />
+        )}
+
+        {tab === 'cuidados' && (
+          <CuidadosView user={user} onDataUpdated={() => setRefreshTick((t) => t + 1)} />
         )}
       </div>
-    </>
+
+      {/* BARRA INFERIOR METÁLICA (4 ABAS FOCADAS) */}
+      <nav style={{
+        position: 'fixed',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: 60,
+        backgroundColor: 'rgba(14, 15, 20, 0.94)',
+        backdropFilter: 'blur(18px)',
+        borderTop: `1px solid ${TR.border}`,
+      }}>
+        <div style={{
+          maxWidth: 450,
+          margin: '0 auto',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          padding: '8px 8px max(10px, env(safe-area-inset-bottom))',
+        }}>
+          {NAV_TABS.map(({ id, label, Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                  padding: '6px 4px', borderRadius: 12, border: 'none', cursor: 'pointer',
+                  background: active ? TR.redSoft : 'transparent',
+                  color: active ? TR.redBright : TR.muted,
+                }}
+              >
+                <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
+                <span style={{ fontSize: '0.68rem', fontWeight: active ? 900 : 700, color: active ? '#FFFFFF' : TR.muted }}>
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
   );
 }

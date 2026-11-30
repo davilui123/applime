@@ -84,9 +84,9 @@ function App() {
     {
       id: 'treinuu',
       logo: '/logo-treinuu.png',
-      tag: 'SAÚDE & ESPORTE',
-      title: 'Treinuu — Evolução física',
-      desc: 'Calistenia, corrida e recuperação focadas para o seu desempenho.',
+      tag: 'CALISTENIA & CUIDADOS',
+      title: 'Treinuu — Força e rotina diária',
+      desc: 'Calistenia com guia visual, alongamento guiado, água e skincare.',
       bg: 'linear-gradient(135deg, #18181B 0%, #27272A 60%, #450A0A 100%)',
       dark: true,
       accent: '#EF4444',
@@ -188,8 +188,8 @@ function App() {
       id: 'treinuu',
       label: 'Treinuu',
       logo: '/logo-treinuu.png',
-      category: 'Saúde & Esporte',
-      desc: 'Calistenia, corrida e recuperação para vôlei.',
+      category: 'Calistenia & Cuidados',
+      desc: 'Calistenia, alongamento guiado, água, skincare e sono.',
       badge: treinuu.streak > 0 ? `${treinuu.streak} dias seguidos` : 'Pronto para treinar',
       badgeColor: '#DC2626',
     },
@@ -439,7 +439,7 @@ function App() {
             {treinuu.streak > 0 ? `${treinuu.streak} dias` : 'Treino'}
           </div>
           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {treinuu.score !== null ? `Score ${treinuu.score}/100` : 'Calistenia & vôlei'}
+            {treinuu.score !== null ? `Score ${treinuu.score}/100` : 'Calistenia & cuidados'}
           </div>
         </div>
       </div>
